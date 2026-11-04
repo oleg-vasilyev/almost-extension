@@ -1,0 +1,228 @@
+import { itemFinderAddressFor } from "@almost/shared/item-finder-address/item-finder-address.ts";
+import { namesAUniqueItem } from "@almost/shared/names-a-unique-item/names-a-unique-item.ts";
+import { THE_BADGE_ART, THE_LETTER_A_ART } from "./models/badge-art.ts";
+import { BADGE_CLASSES, PILL_INSET_FROM_THE_TILE_IN_PIXELS, DISPLAY_FONT, GROWN_LETTER_A_IN_PIXELS, THE_BADGE_STYLE } from "./models/badge-style.ts";
+import type { ExtensionCopy } from "../models/extension-copy.ts";
+
+
+export interface BadgeNeeds {
+  readonly site: string;
+  readonly copy: ExtensionCopy;
+  readonly fontAddress: string;
+}
+
+type PageWindow = Window & typeof globalThis;
+
+interface BuiltBadge {
+  readonly badge: HTMLAnchorElement;
+  readonly pill: HTMLElement;
+  readonly text: HTMLElement;
+}
+
+type GuideLinkOfEachBadge = WeakMap<Element, string>;
+
+export const badgeTheGuideItems = (page: Document, needs: BadgeNeeds): (() => void) => {
+  const view = viewOf(page);
+  const linkOfEachBadge: GuideLinkOfEachBadge = new WeakMap();
+  const frame = oncePerFrame(view, () => {
+    scan(page, view, needs, linkOfEachBadge);
+  });
+  const watcher = new view.MutationObserver(frame.request);
+
+  scan(page, view, needs, linkOfEachBadge);
+  watcher.observe(page.body, { childList: true, subtree: true, attributeFilter: ["href"] });
+
+  return () => {
+    watcher.disconnect();
+    frame.cancel();
+  };
+};
+
+const BADGE_STYLE_ID = "almost-guide-badge-style";
+
+const TRADE_LINKS = 'a[href^="https://www.pathofexile.com/trade2/search/"]';
+
+const ITEM_POPUPS = "[data-tippy-root]";
+
+const POSITION_THAT_IGNORES_OFFSETS = "static";
+
+const POSITION_THAT_HOLDS_A_BADGE = "relative";
+
+const EDGES_OF_THE_TILE = 2;
+
+const BADGE_ART_ADDRESS = `data:image/svg+xml,${encodeURIComponent(THE_BADGE_ART)}`;
+
+const LETTER_A_ADDRESS = `data:image/svg+xml,${encodeURIComponent(THE_LETTER_A_ART)}`;
+
+const viewOf = (page: Document): PageWindow => {
+  if (page.defaultView === null) {
+    throw new Error("A page with no window cannot be watched for guide items");
+  }
+
+  return page.defaultView;
+};
+
+const oncePerFrame = (view: PageWindow, work: () => void): { readonly request: () => void; readonly cancel: () => void } => {
+  let waiting: number | null = null;
+
+  return {
+    request: () => {
+      waiting ??= view.requestAnimationFrame(() => {
+        waiting = null;
+        work();
+      });
+    },
+    cancel: () => {
+      if (waiting !== null) {
+        view.cancelAnimationFrame(waiting);
+        waiting = null;
+      }
+    },
+  };
+};
+
+const scan = (page: Document, view: PageWindow, needs: BadgeNeeds, linkOfEachBadge: GuideLinkOfEachBadge): void => {
+  dropTheBadgesWhoseLinkWent(page, linkOfEachBadge);
+
+  for (const link of guideLinksIn(page)) {
+    badgeTheItemOf(link, page, view, needs, linkOfEachBadge);
+  }
+};
+
+const guideLinksIn = (root: ParentNode): HTMLAnchorElement[] =>
+  [...root.querySelectorAll<HTMLAnchorElement>(TRADE_LINKS)].filter((link) => link.closest(ITEM_POPUPS) === null);
+
+const dropTheBadgesWhoseLinkWent = (page: Document, linkOfEachBadge: GuideLinkOfEachBadge): void => {
+  for (const badge of page.querySelectorAll(`.${BADGE_CLASSES.badge}`)) {
+    const tile = badge.parentElement;
+    const itsLink = linkOfEachBadge.get(badge);
+
+    if (tile === null || !guideLinksIn(tile).some((link) => link.getAttribute("href") === itsLink)) {
+      badge.remove();
+    }
+  }
+};
+
+const badgeTheItemOf = (link: HTMLAnchorElement, page: Document, view: PageWindow, needs: BadgeNeeds, linkOfEachBadge: GuideLinkOfEachBadge): void => {
+  const tile = tileOf(link);
+
+  if (tile === null || tile.querySelector(`.${BADGE_CLASSES.badge}`) !== null) {
+    return;
+  }
+
+  const href = link.getAttribute("href") ?? "";
+  const query = guideQueryOf(href);
+
+  if (query === null || namesAUniqueItem(query)) {
+    return;
+  }
+
+  const built = buildBadge(page, needs, href);
+
+  linkOfEachBadge.set(built.badge, href);
+  addTheStyle(page, needs.fontAddress);
+  keepTheBadgeInside(tile, view);
+  tile.append(built.badge);
+  growWhereThereIsRoom(tile, built);
+};
+
+const guideQueryOf = (href: string): unknown => {
+  try {
+    const text = new URL(href).searchParams.get("q");
+    const search: unknown = text === null ? null : JSON.parse(text);
+
+    return isRecord(search) ? (search["query"] ?? null) : null;
+  } catch {
+    return null;
+  }
+};
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const tileOf = (link: Element): Element | null => {
+  let ancestor = link.parentElement;
+
+  while (ancestor !== null && ancestor.querySelector("img") === null) {
+    ancestor = ancestor.parentElement;
+  }
+
+  return ancestor;
+};
+
+const addTheStyle = (page: Document, fontAddress: string): void => {
+  if (page.getElementById(BADGE_STYLE_ID) !== null) {
+    return;
+  }
+
+  const style = page.createElement("style");
+
+  style.id = BADGE_STYLE_ID;
+  style.textContent = fontFaceOf(fontAddress) + THE_BADGE_STYLE;
+  page.head.append(style);
+};
+
+const fontFaceOf = (fontAddress: string): string =>
+  `@font-face{font-family:"${DISPLAY_FONT}";font-style:normal;font-weight:700;font-display:swap;src:url(${fontAddress}) format("woff2")}`;
+
+const keepTheBadgeInside = (tile: Element, view: PageWindow): void => {
+  if (view.getComputedStyle(tile).position === POSITION_THAT_IGNORES_OFFSETS && tile instanceof view.HTMLElement) {
+    tile.style.position = POSITION_THAT_HOLDS_A_BADGE;
+  }
+};
+
+const buildBadge = (page: Document, needs: BadgeNeeds, href: string): BuiltBadge => {
+  const badge = page.createElement("a");
+  const pill = partOf(page, "span", BADGE_CLASSES.pill);
+  const art = partOf(page, "img", BADGE_CLASSES.icon);
+  const letter = partOf(page, "img", BADGE_CLASSES.letter);
+  const word = partOf(page, "span", BADGE_CLASSES.word);
+  const text = partOf(page, "span", BADGE_CLASSES.text);
+  const tooltip = partOf(page, "span", BADGE_CLASSES.tooltip);
+
+  badge.className = BADGE_CLASSES.badge;
+  badge.setAttribute("href", itemFinderAddressFor(needs.site, href));
+  badge.target = "_blank";
+  badge.rel = "noopener";
+  badge.setAttribute("aria-label", needs.copy.openInAlmost);
+  art.src = BADGE_ART_ADDRESS;
+  art.alt = "";
+  letter.src = LETTER_A_ADDRESS;
+  letter.alt = "";
+  text.textContent = needs.copy.badgeWordAfterItsA;
+  tooltip.textContent = needs.copy.badgeTooltip;
+  word.setAttribute("aria-hidden", "true");
+  tooltip.setAttribute("aria-hidden", "true");
+  word.append(text);
+  pill.append(art, letter, word, tooltip);
+  badge.append(pill);
+
+  return { badge, pill, text };
+};
+
+const partOf = <Tag extends "span" | "img">(page: Document, tag: Tag, className: string): HTMLElementTagNameMap[Tag] => {
+  const part = page.createElement(tag);
+
+  part.className = className;
+
+  return part;
+};
+
+const growWhereThereIsRoom = (tile: Element, built: BuiltBadge): void => {
+  for (const [target, event] of [
+    [tile, "pointerenter"],
+    [built.badge, "pointerenter"],
+    [built.badge, "focus"],
+  ] as const) {
+    target.addEventListener(event, () => {
+      measureTheRoom(tile, built);
+    });
+  }
+};
+
+const measureTheRoom = (tile: Element, built: BuiltBadge): void => {
+  built.badge.classList.toggle(BADGE_CLASSES.roomy, grownWidthOf(built) <= tile.clientWidth);
+};
+
+const grownWidthOf = ({ pill, text }: BuiltBadge): number =>
+  pill.offsetWidth - pill.clientWidth + GROWN_LETTER_A_IN_PIXELS + text.offsetWidth + PILL_INSET_FROM_THE_TILE_IN_PIXELS * EDGES_OF_THE_TILE;

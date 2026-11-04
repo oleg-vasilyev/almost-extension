@@ -1,0 +1,16 @@
+{
+  // The extension, as WXT bundles it for the browser: Vite resolves its imports. The
+  // empty `types` keeps @types packages from joining on their own, but WXT's typings
+  // reach Vite's, which reference Node's, so `process` type-checks here all the same —
+  // the lint's no-restricted-globals is what refuses Node's globals in an app. Its
+  // config files run under Node and are checked by the root program instead.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "preserve",
+    "lib": ["es2024", "dom"],
+    "types": []
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["*.config.ts"]
+}

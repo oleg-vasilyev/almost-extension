@@ -1,0 +1,35 @@
+{
+  // The strictness every program shares, and nothing else: what differs between
+  // programs — the module system, the libraries, the files — stays in each of them.
+  // src/shared/ is compiled by every program, so a flag one of them adds on its own
+  // breaks shared code there and nowhere else; Angular's default
+  // noPropertyAccessFromIndexSignature did exactly that on the first day.
+  "compilerOptions": {
+    "strict": true,
+    // An index into an array or a record may find nothing, and the type says so.
+    "noUncheckedIndexedAccess": true,
+    // A method replacing a base's says so, so renaming the base's cannot strand it.
+    "noImplicitOverride": true,
+    // Every path returns, so a branch nobody finished is a compile error.
+    "noImplicitReturns": true,
+    // A union is dispatched with switch (.claude/rules/how-code-is-written.md), and no case runs into the next.
+    "noFallthroughCasesInSwitch": true,
+    // Windows ignores the case of a path and Linux does not: a wrong case would pass here only.
+    "forceConsistentCasingInFileNames": true,
+
+    // Node runs scripts/, e2e/ and whatever of src/ they reach by stripping types, so
+    // only erasable syntax (no enums, no namespaces, no parameter properties) and an
+    // explicit `import type`. The site keeps to it too, since it compiles src/shared/.
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+
+    // Every import names the .ts file, which a compiler allows only when it emits
+    // nothing: Node, Angular's builder and Vite each turn the sources into code.
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+
+    // A package's own declarations are its authors' to check, not held to this strictness.
+    "skipLibCheck": true
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "@almost/extension",
+  "version": "0.3.2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "wxt build"
+  },
+  "dependencies": {
+    "@almost/shared": "0.0.0",
+    "@fontsource/cinzel": "5.3.0"
+  },
+  "devDependencies": {
+    "jsdom": "30.1.1",
+    "vitest": "4.1.12",
+    "wxt": "0.21.4"
+  }
+}

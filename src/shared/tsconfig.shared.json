@@ -1,0 +1,18 @@
+{
+  // The contract between the site and the extension, checked on its own. Both apps
+  // compile these files too, each with its own program, so nothing here may lean on a
+  // library one of them lacks: no DOM, no extension API, none of Node's modules. Its
+  // config files run under Node and are checked by the root program instead. Since the
+  // tooling reads trade2's picture addresses through this workspace too, the four encoding
+  // globals every browser and Node give alike are declared in encoding-globals.ts, and
+  // nothing else of the DOM's.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "preserve",
+    "lib": ["es2024"],
+    "types": []
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["*.config.ts"]
+}
