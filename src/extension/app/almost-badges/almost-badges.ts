@@ -2,6 +2,10 @@ import { itemFinderAddressFor } from "@almost/shared/item-finder-address/item-fi
 import { namesAUniqueItem } from "@almost/shared/names-a-unique-item/names-a-unique-item.ts";
 import { THE_BADGE_ART, THE_LETTER_A_ART } from "./models/badge-art.ts";
 import { BADGE_CLASSES, PILL_INSET_FROM_THE_TILE_IN_PIXELS, DISPLAY_FONT, GROWN_LETTER_A_IN_PIXELS, THE_BADGE_STYLE } from "./models/badge-style.ts";
+import { BADGE_SUSPICION_SOURCE, BADGE_SUSPICIONS, type BadgeSuspicion } from "./models/badge-suspicions.ts";
+import { A_GUIDES_ADDRESS } from "./models/guide-address.ts";
+import { type GuideVisits, suspectAGuideWithoutTradeLinks } from "./guide-without-trade-links/guide-without-trade-links.ts";
+import type { ExtensionErrorReports } from "../error-reports/error-reports.ts";
 import type { ExtensionCopy } from "../models/extension-copy.ts";
 
 
@@ -9,6 +13,7 @@ export interface BadgeNeeds {
   readonly site: string;
   readonly copy: ExtensionCopy;
   readonly fontAddress: string;
+  readonly reports: Pick<ExtensionErrorReports, "suspect" | "erred">;
 }
 
 type PageWindow = Window & typeof globalThis;
@@ -24,17 +29,26 @@ type GuideLinkOfEachBadge = WeakMap<Element, string>;
 export const badgeTheGuideItems = (page: Document, needs: BadgeNeeds): (() => void) => {
   const view = viewOf(page);
   const linkOfEachBadge: GuideLinkOfEachBadge = new WeakMap();
-  const frame = oncePerFrame(view, () => {
-    scan(page, view, needs, linkOfEachBadge);
+  const visits = suspectAGuideWithoutTradeLinks(view, () => {
+    needs.reports.suspect({ source: BADGE_SUSPICION_SOURCE, reason: BADGE_SUSPICIONS.noTradeLinkSeen });
   });
+  const scanTheGuide = (): void => {
+    try {
+      scan(page, view, needs, linkOfEachBadge, visits);
+    } catch (error) {
+      needs.reports.erred(error);
+    }
+  };
+  const frame = oncePerFrame(view, scanTheGuide);
   const watcher = new view.MutationObserver(frame.request);
 
-  scan(page, view, needs, linkOfEachBadge);
+  scanTheGuide();
   watcher.observe(page.body, { childList: true, subtree: true, attributeFilter: ["href"] });
 
   return () => {
     watcher.disconnect();
     frame.cancel();
+    visits.stop();
   };
 };
 
@@ -81,10 +95,13 @@ const oncePerFrame = (view: PageWindow, work: () => void): { readonly request: (
   };
 };
 
-const scan = (page: Document, view: PageWindow, needs: BadgeNeeds, linkOfEachBadge: GuideLinkOfEachBadge): void => {
+const scan = (page: Document, view: PageWindow, needs: BadgeNeeds, linkOfEachBadge: GuideLinkOfEachBadge, visits: GuideVisits): void => {
+  const links = guideLinksIn(page);
+
+  visits.scanned(links.length);
   dropTheBadgesWhoseLinkWent(page, linkOfEachBadge);
 
-  for (const link of guideLinksIn(page)) {
+  for (const link of links) {
     badgeTheItemOf(link, page, view, needs, linkOfEachBadge);
   }
 };
@@ -106,14 +123,32 @@ const dropTheBadgesWhoseLinkWent = (page: Document, linkOfEachBadge: GuideLinkOf
 const badgeTheItemOf = (link: HTMLAnchorElement, page: Document, view: PageWindow, needs: BadgeNeeds, linkOfEachBadge: GuideLinkOfEachBadge): void => {
   const tile = tileOf(link);
 
-  if (tile === null || tile.querySelector(`.${BADGE_CLASSES.badge}`) !== null) {
+  if (tile === null) {
+    suspectOnAGuide(view, needs, BADGE_SUSPICIONS.noTile);
+
+    return;
+  }
+
+  if (tile.querySelector(`.${BADGE_CLASSES.badge}`) !== null) {
     return;
   }
 
   const href = link.getAttribute("href") ?? "";
-  const query = guideQueryOf(href);
+  const search = guideSearchOf(href);
 
-  if (query === null || namesAUniqueItem(query)) {
+  if (search === null) {
+    return;
+  }
+
+  const query = queryIn(search);
+
+  if (query === null) {
+    suspectOnAGuide(view, needs, BADGE_SUSPICIONS.unreadableTradeLink);
+
+    return;
+  }
+
+  if (namesAUniqueItem(query)) {
     return;
   }
 
@@ -126,12 +161,25 @@ const badgeTheItemOf = (link: HTMLAnchorElement, page: Document, view: PageWindo
   growWhereThereIsRoom(tile, built);
 };
 
-const guideQueryOf = (href: string): unknown => {
-  try {
-    const text = new URL(href).searchParams.get("q");
-    const search: unknown = text === null ? null : JSON.parse(text);
+const suspectOnAGuide = (view: PageWindow, needs: BadgeNeeds, reason: BadgeSuspicion): void => {
+  if (A_GUIDES_ADDRESS.test(view.location.pathname)) {
+    needs.reports.suspect({ source: BADGE_SUSPICION_SOURCE, reason });
+  }
+};
 
-    return isRecord(search) ? (search["query"] ?? null) : null;
+const guideSearchOf = (href: string): string | null => {
+  try {
+    return new URL(href).searchParams.get("q");
+  } catch {
+    return null;
+  }
+};
+
+const queryIn = (search: string): unknown => {
+  try {
+    const parsed: unknown = JSON.parse(search);
+
+    return isRecord(parsed) ? (parsed["query"] ?? null) : null;
   } catch {
     return null;
   }
@@ -140,6 +188,8 @@ const guideQueryOf = (href: string): unknown => {
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+const ITS_OWN_LINK_ALONE = 1;
+
 const tileOf = (link: Element): Element | null => {
   let ancestor = link.parentElement;
 
@@ -147,7 +197,7 @@ const tileOf = (link: Element): Element | null => {
     ancestor = ancestor.parentElement;
   }
 
-  return ancestor;
+  return ancestor !== null && guideLinksIn(ancestor).length === ITS_OWN_LINK_ALONE ? ancestor : null;
 };
 
 const addTheStyle = (page: Document, fontAddress: string): void => {

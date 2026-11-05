@@ -3,15 +3,30 @@ import { NamesAUniqueItemStub } from "@almost/shared/names-a-unique-item/names-a
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { THE_BADGE_ART, THE_LETTER_A_ART } from "./models/badge-art.ts";
 import { DISPLAY_FONT, THE_BADGE_STYLE } from "./models/badge-style.ts";
+import { BADGE_SUSPICION_SOURCE, BADGE_SUSPICIONS } from "./models/badge-suspicions.ts";
+import type { suspectAGuideWithoutTradeLinks } from "./guide-without-trade-links/guide-without-trade-links.ts";
+import { ExtensionErrorReportsStub } from "../error-reports/error-reports.stub.ts";
 
 
 const address = new ItemFinderAddressStub();
 
 const unique = new NamesAUniqueItemStub();
 
+const reports = new ExtensionErrorReportsStub();
+
+const visitsSpy = vi.fn<typeof suspectAGuideWithoutTradeLinks>();
+
+const scannedSpy = vi.fn<(found: number) => void>();
+
+const visitsStopSpy = vi.fn<() => void>();
+
 vi.mock("@almost/shared/item-finder-address/item-finder-address.ts", () => address.module);
 
 vi.mock("@almost/shared/names-a-unique-item/names-a-unique-item.ts", () => unique.module);
+
+vi.mock("./guide-without-trade-links/guide-without-trade-links.ts", () => ({
+  suspectAGuideWithoutTradeLinks: (...args: readonly [Window, () => void]) => visitsSpy(...args),
+}));
 
 const { badgeTheGuideItems } = await import("./almost-badges.ts");
 
@@ -55,6 +70,22 @@ const THE_STYLE = "#almost-guide-badge-style";
 
 const SEARCH_PATH = "https://www.pathofexile.com/trade2/search/poe2/Standard";
 
+const THE_START = `${window.location.pathname}${window.location.search}`;
+
+const A_GUIDE = "/poe-2/builds/a-guide-only-this-spec-names";
+
+const A_CREATORS_GUIDE = "/poe-2/profile/a-creator-only-this-spec-names/builds/a-guide-only-this-spec-names";
+
+const A_GUIDE_WITH_A_SLASH = `${A_GUIDE}/`;
+
+const NOT_A_GUIDE = "/poe-2/tier-list";
+
+const A_GUIDES_SUBPAGE = `${A_GUIDE}/an-extra-segment`;
+
+const goTo = (path: string): void => {
+  window.history.pushState(null, "", path);
+};
+
 const hrefOf = (search: unknown): string => `${SEARCH_PATH}?q=${encodeURIComponent(JSON.stringify(search))}`;
 
 const A_RARES_LINK = hrefOf({ query: A_RARES_QUERY });
@@ -95,7 +126,7 @@ const stops: (() => void)[] = [];
 const startOn = (...tiles: HTMLElement[]): (() => void) => {
   document.body.append(...tiles);
 
-  const stop = badgeTheGuideItems(document, { site: THE_SITE, copy: THE_COPY, fontAddress: THE_FONT });
+  const stop = badgeTheGuideItems(document, { site: THE_SITE, copy: THE_COPY, fontAddress: THE_FONT, reports });
 
   stops.push(stop);
 
@@ -107,6 +138,7 @@ describe("badgeTheGuideItems", () => {
     vi.clearAllMocks();
     unique.unique(false);
     address.addressIs(THE_ADDRESS);
+    visitsSpy.mockReturnValue({ scanned: scannedSpy, stop: visitsStopSpy });
     frames.length = NEVER;
     requestFrameSpy.mockImplementation((callback) => frames.push(callback));
     document.body.replaceChildren();
@@ -117,6 +149,8 @@ describe("badgeTheGuideItems", () => {
     for (const stop of stops.splice(NEVER)) {
       stop();
     }
+
+    goTo(THE_START);
   });
 
   describe("what a badge is", () => {
@@ -302,6 +336,322 @@ describe("badgeTheGuideItems", () => {
     });
   });
 
+  describe("what it suspects", () => {
+    const noTile = { source: BADGE_SUSPICION_SOURCE, reason: BADGE_SUSPICIONS.noTile };
+
+    const unreadableTradeLink = { source: BADGE_SUSPICION_SOURCE, reason: BADGE_SUSPICIONS.unreadableTradeLink };
+
+    const bareOf = (href: string): HTMLElement => {
+      const bare = document.createElement("div");
+
+      bare.innerHTML = `<div><a href="${href}">trade</a></div>`;
+
+      return bare;
+    };
+
+    const sharedTileOf = (...hrefs: string[]): HTMLElement => {
+      const shared = document.createElement("div");
+
+      shared.innerHTML = `<img src="item.png" alt="">${hrefs.map((href) => `<div><a href="${href}">trade</a></div>`).join("")}`;
+
+      return shared;
+    };
+
+    beforeEach(() => {
+      goTo(A_GUIDE);
+    });
+
+    describe("a link with no tile of its own", () => {
+      it("gets no badge and raises noTile, when the nearest box holding a picture holds another trade link too", () => {
+        const shared = document.createElement("div");
+
+        shared.innerHTML = `<img src="item.png" alt=""><div><a href="${A_RARES_LINK}">trade</a></div><div><a href="${AN_OTHER_RARES_LINK}">trade</a></div>`;
+        startOn(shared);
+
+        expect(shared.querySelectorAll(BADGES)).toHaveLength(NEVER);
+        expect(reports.suspectSpy.mock.calls).toEqual([[noTile], [noTile]]);
+      });
+
+      it("raises it for the link whose nearest picture is shared, and badges the link with a picture of its own", () => {
+        const section = document.createElement("section");
+        const own = tileOf(A_RARES_LINK);
+        const second = document.createElement("a");
+
+        second.setAttribute("href", AN_OTHER_RARES_LINK);
+        section.append(own, second);
+        startOn(section);
+
+        expect(own.querySelectorAll(BADGES)).toHaveLength(ONCE);
+        expect(section.querySelectorAll(BADGES)).toHaveLength(ONCE);
+        expect(reports.suspectSpy.mock.calls).toEqual([[noTile]]);
+      });
+
+      it("gets no badge and raises noTile, when the page holds no picture at all", () => {
+        const bare = bareOf(A_RARES_LINK);
+
+        startOn(bare);
+
+        expect(bare.querySelectorAll(BADGES)).toHaveLength(NEVER);
+        expect(reports.suspectSpy).toHaveBeenCalledExactlyOnceWith(noTile);
+      });
+
+      it("raises nothing for a normal tile, with one picture and one link", () => {
+        const tile = tileOf(A_RARES_LINK);
+
+        startOn(tile);
+
+        expect(tile.querySelectorAll(BADGES)).toHaveLength(ONCE);
+        expect(reports.suspectSpy).not.toHaveBeenCalled();
+        expect(reports.erredSpy).not.toHaveBeenCalled();
+      });
+
+      it("raises nothing for a link in the popup a guide opens over an item, which is no tile of the guide's", () => {
+        const popup = document.createElement("div");
+        const aRare = tileOf(A_RARES_LINK);
+
+        popup.setAttribute("data-tippy-root", "");
+        popup.append(tileOf(AN_OTHER_RARES_LINK));
+        startOn(aRare, popup);
+
+        expect(reports.suspectSpy).not.toHaveBeenCalled();
+      });
+
+      it("raises noTile for a unique's link, before the shared rule is asked about it", () => {
+        unique.unique(true);
+        startOn(bareOf(A_UNIQUES_LINK));
+
+        expect(reports.suspectSpy).toHaveBeenCalledExactlyOnceWith(noTile);
+        expect(unique.namesAUniqueItemSpy).not.toHaveBeenCalled();
+      });
+
+      it("raises noTile, and not unreadableTradeLink, for a link with no tile whose q cannot be read", () => {
+        startOn(bareOf(`${SEARCH_PATH}?q=%7Bnot-json`));
+
+        expect(reports.suspectSpy.mock.calls).toEqual([[noTile]]);
+      });
+
+      it("raises noTile for a search-id link with no tile, though a link with no q raises nothing else", () => {
+        startOn(bareOf(A_SEARCH_ID));
+
+        expect(reports.suspectSpy.mock.calls).toEqual([[noTile]]);
+      });
+    });
+
+    describe("on either address a guide has", () => {
+      const FORMS = [
+        ["a guide's own address", A_GUIDE],
+        ["a creator's guide's address", A_CREATORS_GUIDE],
+        ["a guide's address with a trailing slash", A_GUIDE_WITH_A_SLASH],
+      ] as const;
+
+      it.each(FORMS)("raises noTile on %s", (_form, path) => {
+        goTo(path);
+        startOn(sharedTileOf(A_RARES_LINK, AN_OTHER_RARES_LINK));
+
+        expect(reports.suspectSpy.mock.calls).toEqual([[noTile], [noTile]]);
+      });
+
+      it.each(FORMS)("raises unreadableTradeLink on %s", (_form, path) => {
+        goTo(path);
+        startOn(tileOf(`${SEARCH_PATH}?q=%7Bnot-json`));
+
+        expect(reports.suspectSpy).toHaveBeenCalledExactlyOnceWith(unreadableTradeLink);
+      });
+    });
+
+    describe("on an address that is not a guide's", () => {
+      const ADDRESSES = [
+        ["a page that is no guide", NOT_A_GUIDE],
+        ["a guide's address with an extra path segment", A_GUIDES_SUBPAGE],
+      ] as const;
+
+      const TWO_LINKS = 2;
+
+      const THREE_LINKS = 3;
+
+      it.each(ADDRESSES)("gets no badge and raises nothing for a link with no tile, on %s, while its neighbour's tile still gets one", (_address, path) => {
+        const shared = sharedTileOf(A_UNIQUES_LINK, AN_OTHER_RARES_LINK);
+        const aRare = tileOf(A_RARES_LINK);
+
+        goTo(path);
+        startOn(shared, aRare);
+
+        expect(scannedSpy).toHaveBeenCalledExactlyOnceWith(THREE_LINKS);
+        expect(aRare.querySelectorAll(BADGES)).toHaveLength(ONCE);
+        expect(shared.querySelectorAll(BADGES)).toHaveLength(NEVER);
+        expect(reports.suspectSpy).not.toHaveBeenCalled();
+      });
+
+      it.each(ADDRESSES)("gets no badge and raises nothing for a link whose q cannot be read, on %s, while its neighbour's tile still gets one", (_address, path) => {
+        const unreadable = tileOf(`${SEARCH_PATH}?q=%7Bnot-json`);
+        const aRare = tileOf(A_RARES_LINK);
+
+        goTo(path);
+        startOn(unreadable, aRare);
+
+        expect(scannedSpy).toHaveBeenCalledExactlyOnceWith(TWO_LINKS);
+        expect(aRare.querySelectorAll(BADGES)).toHaveLength(ONCE);
+        expect(unreadable.querySelectorAll(BADGES)).toHaveLength(NEVER);
+        expect(unique.namesAUniqueItemSpy.mock.calls).toEqual([[A_RARES_QUERY]]);
+        expect(reports.suspectSpy).not.toHaveBeenCalled();
+      });
+    });
+
+    describe("a link whose q cannot be read", () => {
+      it.each([
+        ["a q that is no JSON", `${SEARCH_PATH}?q=%7Bnot-json`],
+        ["a q that is JSON with no query", hrefOf({ other: A_RARES_QUERY })],
+        ["a q that is JSON and no object", hrefOf("a bare string")],
+        ["a q that is null", hrefOf(null)],
+      ])("gets no badge and raises unreadableTradeLink, for %s", (_case, href) => {
+        const without = tileOf(href);
+
+        startOn(without);
+
+        expect(without.querySelectorAll(BADGES)).toHaveLength(NEVER);
+        expect(reports.suspectSpy).toHaveBeenCalledExactlyOnceWith(unreadableTradeLink);
+        expect(unique.namesAUniqueItemSpy).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["a search id", A_SEARCH_ID],
+        ["an address that is no URL", "https://www.pathofexile.com/trade2/search/%"],
+      ])("gets no badge and raises nothing, for a link with %s and so no q", (_case, href) => {
+        const without = tileOf(href);
+
+        startOn(without);
+
+        expect(without.querySelectorAll(BADGES)).toHaveLength(NEVER);
+        expect(reports.suspectSpy).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe("what each scan hands the guide's visits", () => {
+    const THREE_LINKS = 3;
+
+    const FIRST_CALL = 0;
+
+    const THE_SUSPECT_ARGUMENT = 1;
+
+    const AN_ERROR = new Error("An error only this spec's address throws");
+
+    it("hands the visits the window it watches, and a callback", () => {
+      startOn(tileOf(A_RARES_LINK));
+
+      expect(visitsSpy).toHaveBeenCalledExactlyOnceWith(window, expect.any(Function));
+    });
+
+    it("hands scanned the count of the page's guide trade links, those with a badge and those with none alike", () => {
+      const aRare = tileOf(A_RARES_LINK);
+      const aUnique = tileOf(A_UNIQUES_LINK);
+      const aSearchId = tileOf(A_SEARCH_ID);
+
+      unique.namesAUniqueItemSpy.mockReturnValueOnce(false).mockReturnValueOnce(true);
+      startOn(aRare, aUnique, aSearchId);
+
+      expect(scannedSpy).toHaveBeenCalledExactlyOnceWith(THREE_LINKS);
+    });
+
+    it("leaves the links in a popup out of the count", () => {
+      const popup = document.createElement("div");
+
+      popup.setAttribute("data-tippy-root", "");
+      popup.append(tileOf(A_RARES_LINK));
+      startOn(tileOf(AN_OTHER_RARES_LINK), popup);
+
+      expect(scannedSpy).toHaveBeenCalledExactlyOnceWith(ONCE);
+    });
+
+    it("hands it none for a page with no guide trade link", () => {
+      startOn(document.createElement("p"));
+
+      expect(scannedSpy).toHaveBeenCalledExactlyOnceWith(NEVER);
+    });
+
+    it("hands it the count again at each scan", async () => {
+      startOn(tileOf(A_RARES_LINK));
+      document.body.append(tileOf(AN_OTHER_RARES_LINK), tileOf(A_UNIQUES_LINK));
+      await letTheObserverReport();
+      runTheFrames();
+
+      expect(scannedSpy.mock.calls).toEqual([[ONCE], [THREE_LINKS]]);
+    });
+
+    it("hands it the full count before any badge is drawn, so a throw while drawing the first cannot lose it", () => {
+      address.itemFinderAddressForSpy.mockImplementationOnce(() => {
+        throw AN_ERROR;
+      });
+      startOn(tileOf(A_RARES_LINK), tileOf(AN_OTHER_RARES_LINK), tileOf(A_UNIQUES_LINK));
+
+      expect(scannedSpy).toHaveBeenCalledExactlyOnceWith(THREE_LINKS);
+    });
+
+    it("raises noTradeLinkSeen from the callback it hands the visits", () => {
+      startOn(tileOf(A_RARES_LINK));
+
+      const suspect = visitsSpy.mock.calls[FIRST_CALL]?.[THE_SUSPECT_ARGUMENT];
+
+      expect(suspect).toBeTypeOf("function");
+      expect(reports.suspectSpy).not.toHaveBeenCalled();
+
+      suspect?.();
+
+      expect(reports.suspectSpy).toHaveBeenCalledExactlyOnceWith({
+        source: BADGE_SUSPICION_SOURCE,
+        reason: BADGE_SUSPICIONS.noTradeLinkSeen,
+      });
+    });
+
+    it("hands an error a scan throws to the reports, and scans again at the next change", async () => {
+      const tile = tileOf(A_RARES_LINK);
+
+      address.itemFinderAddressForSpy.mockImplementationOnce(() => {
+        throw AN_ERROR;
+      });
+      startOn(tile);
+
+      expect(reports.erredSpy).toHaveBeenCalledExactlyOnceWith(AN_ERROR);
+      expect(tile.querySelectorAll(BADGES)).toHaveLength(NEVER);
+
+      document.body.append(document.createElement("p"));
+      await letTheObserverReport();
+      runTheFrames();
+
+      expect(scannedSpy).toHaveBeenCalledTimes(TWICE);
+      expect(tile.querySelectorAll(BADGES)).toHaveLength(ONCE);
+      expect(reports.erredSpy).toHaveBeenCalledTimes(ONCE);
+    });
+
+    it("hands an error a scan throws to the reports off a guide's address too", () => {
+      address.itemFinderAddressForSpy.mockImplementationOnce(() => {
+        throw AN_ERROR;
+      });
+      goTo(NOT_A_GUIDE);
+      startOn(tileOf(A_RARES_LINK));
+
+      expect(reports.erredSpy).toHaveBeenCalledExactlyOnceWith(AN_ERROR);
+    });
+
+    it("hands the reports an error from the visits' own scan too, and still watches", async () => {
+      scannedSpy.mockImplementationOnce(() => {
+        throw AN_ERROR;
+      });
+
+      const tile = tileOf(A_RARES_LINK);
+
+      startOn(tile);
+
+      expect(reports.erredSpy).toHaveBeenCalledExactlyOnceWith(AN_ERROR);
+
+      document.body.append(document.createElement("p"));
+      await letTheObserverReport();
+      runTheFrames();
+
+      expect(tile.querySelectorAll(BADGES)).toHaveLength(ONCE);
+    });
+  });
+
   describe("watching the page", () => {
     it("badges a tile added after the start, in the next animation frame and not before", async () => {
       const first = tileOf(A_RARES_LINK);
@@ -444,6 +794,16 @@ describe("badgeTheGuideItems", () => {
       stop();
 
       expect(cancelFrameSpy).toHaveBeenCalledExactlyOnceWith(aFrame);
+    });
+
+    it("stops the guide's visits too, and not before", () => {
+      const stop = startOn(tileOf(A_RARES_LINK));
+
+      expect(visitsStopSpy).not.toHaveBeenCalled();
+
+      stop();
+
+      expect(visitsStopSpy).toHaveBeenCalledTimes(ONCE);
     });
 
     it("gives back no frame when none was waiting", () => {
@@ -607,7 +967,7 @@ describe("badgeTheGuideItems", () => {
     it("refuses where it starts, since nothing could be watched", () => {
       const detached = document.implementation.createHTMLDocument("detached");
 
-      expect(() => badgeTheGuideItems(detached, { site: THE_SITE, copy: THE_COPY, fontAddress: THE_FONT })).toThrow(
+      expect(() => badgeTheGuideItems(detached, { site: THE_SITE, copy: THE_COPY, fontAddress: THE_FONT, reports })).toThrow(
         "A page with no window cannot be watched for guide items",
       );
     });

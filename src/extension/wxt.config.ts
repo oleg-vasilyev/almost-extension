@@ -23,7 +23,9 @@ const THE_FOLDER_IT_IS_BUILT_IN = `${resolve(import.meta.dirname, "../..").repla
 // scripts/gates/e2e/extension-permissions/extension-permissions.ts holds the built manifest to that list.
 // The empty `action` gives the toolbar button a click of its own, which the background
 // answers by opening the site — the released one, from every build.
-// `wxt zip --mode store` builds what the store gets, into chrome-mv3-store beside this
+// `wxt zip src/extension --mode store`, run from the repository's root, builds what the store
+// gets — from the root because the bundler's comments name each module from the folder it runs
+// in, and the public repository builds from its root — into chrome-mv3-store beside this
 // machine's build: without the site's addresses on this machine, and — since WXT
 // keeps its own console lines in every mode but production — with them.
 // Nothing is minified, so a player can read the code Chrome installed and set it beside
