@@ -90,31 +90,19 @@ const callOf = (request: Trade2Request): Call | null => {
 
     case TRADE2_REQUEST_KINDS.fetch:
       return fetchable(request.searchId, request.listingIds)
-        ? {
-            url: `${TRADE2_ORIGIN}/api/trade2/fetch/${request.listingIds.join(",")}?query=${request.searchId}&realm=poe2`,
-            init: { method: "GET", credentials: THE_PLAYERS_SESSION, headers: JSON_BOTH_WAYS },
-          }
+        ? aGetInThePlayersSession(fetchAddressOf(request.searchId, request.listingIds, []))
         : null;
 
     case TRADE2_REQUEST_KINDS.fetchWithTotals:
       return fetchable(request.searchId, request.listingIds) && askable(request.pseudos)
-        ? {
-            url: `${TRADE2_ORIGIN}/api/trade2/fetch/${request.listingIds.join(",")}?query=${request.searchId}&realm=poe2${request.pseudos.map((id) => `&pseudos[]=${id}`).join("")}`,
-            init: { method: "GET", credentials: THE_PLAYERS_SESSION, headers: JSON_BOTH_WAYS },
-          }
+        ? aGetInThePlayersSession(fetchAddressOf(request.searchId, request.listingIds, request.pseudos))
         : null;
 
     case TRADE2_REQUEST_KINDS.static:
-      return {
-        url: `${TRADE2_ORIGIN}/api/trade2/data/static`,
-        init: { method: "GET", credentials: THE_PLAYERS_SESSION, headers: JSON_BOTH_WAYS },
-      };
+      return aGetInThePlayersSession(`${TRADE2_ORIGIN}/api/trade2/data/static`);
 
     case TRADE2_REQUEST_KINDS.leagues:
-      return {
-        url: `${TRADE2_ORIGIN}/api/trade2/data/leagues`,
-        init: { method: "GET", credentials: THE_PLAYERS_SESSION, headers: JSON_BOTH_WAYS },
-      };
+      return aGetInThePlayersSession(`${TRADE2_ORIGIN}/api/trade2/data/leagues`);
 
     case TRADE2_REQUEST_KINDS.currencyExchange:
       return {
@@ -136,6 +124,14 @@ const callOf = (request: Trade2Request): Call | null => {
         : null;
   }
 };
+
+const aGetInThePlayersSession = (url: string): Call => ({
+  url,
+  init: { method: "GET", credentials: THE_PLAYERS_SESSION, headers: JSON_BOTH_WAYS },
+});
+
+const fetchAddressOf = (searchId: string, listingIds: readonly string[], pseudos: readonly string[]): string =>
+  `${TRADE2_ORIGIN}/api/trade2/fetch/${listingIds.join(",")}?query=${searchId}&realm=poe2${pseudos.map((id) => `&pseudos[]=${id}`).join("")}`;
 
 const fetchable = (searchId: string, listingIds: readonly string[]): boolean =>
   A_SEARCH_ID.test(searchId) &&

@@ -1,7 +1,7 @@
 # Almost — the browser extension
 
-This is the source of [Almost](https://almost.trade)'s Chrome extension, every line of it,
-so you can check what it does before you install it. The Almost site finds the items for
+This is every line of the Chrome extension the Web Store lists as *Almost: PoE2 Trade Tool*,
+so you can check what it does before you install it. The [Almost](https://almost.trade) site finds the items for
 sale on the Path of Exile 2 trade site that come closest to the one your build guide links
 to; the extension runs those searches for it, with your own login.
 
@@ -31,8 +31,8 @@ and in the `manifest.json` Chrome installed.
   error's name, the first 200 characters of its message with any web address cut to the
   site's name, the files and lines of the extension's code it passed through, whether it
   came from a guide page or from the background, and the version; a badge report holds a
-  fixed label instead of the error. It never holds the guide's address, the item or your
-  login ([`error-reports.ts`](src/extension/app/error-reports/error-reports.ts),
+  fixed label instead of the error. It never adds the guide's address, the item or your
+  login to a report, though an error's message may quote what the page held when it broke ([`error-reports.ts`](src/extension/app/error-reports/error-reports.ts),
   [`error-report.ts`](src/shared/models/error-report.ts)).
 - **It stores nothing.** Each answer is forgotten once it is handed over, and there are no
   settings to keep.
@@ -79,7 +79,7 @@ npm run zip
 The zip lands in `reports/extension/`; compare its SHA-256 with the one in the release.
 
 The build is not minified, so you can also read the code Chrome installed. Chrome keeps it
-in your profile's `Extensions` folder, under the extension's ID. Every file there is
+in your profile's `Extensions` folder, in a folder named after the extension's ID, the last part of its Web Store address. Every file there is
 byte for byte the zip's, except `manifest.json`: the store adds a `key` and an
 `update_url` to it. Chrome also adds a `_metadata` folder
 with the hashes it checks the files against.
@@ -94,7 +94,7 @@ with the hashes it checks the files against.
   exchange, the address a badge opens, which guide items get one, and what an error report
   holds. The site reads the same files.
 
-The rest of Almost lives in a private repository. This one holds a copy of the extension,
+The rest of Almost, the site included, is kept in a private repository. This one holds a copy of the extension,
 written again by that repository's workflow at every release, so a change merged here would
 be gone at the next one.
 

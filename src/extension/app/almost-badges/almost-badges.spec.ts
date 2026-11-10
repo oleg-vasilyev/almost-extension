@@ -40,6 +40,7 @@ const TWICE = 2;
 const THE_SITE = "https://a-site-only-this-spec-names.test";
 
 const THE_COPY = {
+  name: "A name no badge shows",
   description: "A description no badge shows",
   openInAlmost: "Words only this spec's copy table holds",
   badgeTooltip: "A tooltip only this spec's badge shows",

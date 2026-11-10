@@ -13,10 +13,10 @@ const THE_FOLDER_IT_IS_BUILT_IN = `${resolve(import.meta.dirname, "../..").repla
 // entry and every `*/index.ts` too, so nothing else goes there: a spec or a helper beside
 // them would build into the extension. Explicit imports only: auto-imports
 // would put defineContentScript and browser in scope with no import line, which the
-// layering lint could never see. The manifest's name is the product's name, which no
-// language translates; its description, the other line of it a player reads — on
-// Chrome's extensions page and as the store listing's summary, which the dashboard cannot
-// edit — comes from the extension's copy table, and the rest of the listing is
+// layering lint could never see. The manifest's name — the brand and the words players search
+// Google for (PLAN.md §8, what players search for) — and its description, the
+// two lines of it a player reads — on Chrome's extensions page and in the store listing,
+// which the dashboard cannot edit — come from the extension's copy table, and the rest of the listing is
 // deploy/store-listing/store-listing.md. It asks for two hosts: trade2's, so the background
 // can search with the player's own session, and Grinding Gear Games' CDN, whose currency
 // exchange sends no CORS header a page could read it by;
@@ -41,7 +41,7 @@ export default defineConfig({
   }),
   zip: { artifactTemplate: "almost-{{version}}-{{browser}}{{modeSuffix}}.zip" },
   manifest: {
-    name: "Almost",
+    name: ENGLISH_EXTENSION_COPY.name,
     description: ENGLISH_EXTENSION_COPY.description,
     host_permissions: ["https://www.pathofexile.com/*", "https://web.poecdn.com/*"],
     action: {},
