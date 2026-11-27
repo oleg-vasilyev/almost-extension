@@ -1,10 +1,10 @@
-import { itemFinderAddressFor } from "@almost/shared/item-finder-address/item-finder-address.ts";
-import { namesAUniqueItem } from "@almost/shared/names-a-unique-item/names-a-unique-item.ts";
+import { itemFinderAddressFor, pathOfBuildingCodeFragmentFor } from "@almost/shared/item-finder-address/item-finder-address.ts";
 import { THE_BADGE_ART, THE_LETTER_A_ART } from "./models/badge-art.ts";
 import { BADGE_CLASSES, PILL_INSET_FROM_THE_TILE_IN_PIXELS, DISPLAY_FONT, GROWN_LETTER_A_IN_PIXELS, THE_BADGE_STYLE } from "./models/badge-style.ts";
 import { BADGE_SUSPICION_SOURCE, BADGE_SUSPICIONS, type BadgeSuspicion } from "./models/badge-suspicions.ts";
 import { A_GUIDES_ADDRESS } from "./models/guide-address.ts";
 import { type GuideVisits, suspectAGuideWithoutTradeLinks } from "./guide-without-trade-links/guide-without-trade-links.ts";
+import { pathOfBuildingCodeIn } from "./path-of-building-code-reading/path-of-building-code-reading.ts";
 import type { ExtensionErrorReports } from "../error-reports/error-reports.ts";
 import type { ExtensionCopy } from "../models/extension-copy.ts";
 
@@ -43,7 +43,7 @@ export const badgeTheGuideItems = (page: Document, needs: BadgeNeeds): (() => vo
   const watcher = new view.MutationObserver(frame.request);
 
   scanTheGuide();
-  watcher.observe(page.body, { childList: true, subtree: true, attributeFilter: ["href"] });
+  watcher.observe(page.body, { childList: true, subtree: true, attributeFilter: WATCHED_ATTRIBUTES });
 
   return () => {
     watcher.disconnect();
@@ -57,6 +57,12 @@ const BADGE_STYLE_ID = "almost-guide-badge-style";
 const TRADE_LINKS = 'a[href^="https://www.pathofexile.com/trade2/search/"]';
 
 const ITEM_POPUPS = "[data-tippy-root]";
+
+const WATCHED_ATTRIBUTES = ["href", "value"];
+
+const EVENTS_BEFORE_IT_OPENS = ["pointerdown", "focus"] as const;
+
+const NO_FRAGMENT = "";
 
 const POSITION_THAT_IGNORES_OFFSETS = "static";
 
@@ -104,6 +110,32 @@ const scan = (page: Document, view: PageWindow, needs: BadgeNeeds, linkOfEachBad
   for (const link of links) {
     badgeTheItemOf(link, page, view, needs, linkOfEachBadge);
   }
+
+  keepEveryAddressCurrent(page, needs, linkOfEachBadge);
+};
+
+const keepEveryAddressCurrent = (page: Document, needs: BadgeNeeds, linkOfEachBadge: GuideLinkOfEachBadge): void => {
+  for (const badge of page.querySelectorAll(`.${BADGE_CLASSES.badge}`)) {
+    const itsLink = linkOfEachBadge.get(badge) ?? null;
+
+    if (itsLink !== null) {
+      keepTheAddressCurrent(badge, page, needs, itsLink);
+    }
+  }
+};
+
+const keepTheAddressCurrent = (badge: Element, page: Document, needs: BadgeNeeds, tradeLink: string): void => {
+  const address = addressOf(page, needs, tradeLink);
+
+  if (badge.getAttribute("href") !== address) {
+    badge.setAttribute("href", address);
+  }
+};
+
+const addressOf = (page: Document, needs: BadgeNeeds, tradeLink: string): string => {
+  const code = pathOfBuildingCodeIn(page);
+
+  return itemFinderAddressFor(needs.site, tradeLink) + (code === null ? NO_FRAGMENT : pathOfBuildingCodeFragmentFor(code));
 };
 
 const guideLinksIn = (root: ParentNode): HTMLAnchorElement[] =>
@@ -145,10 +177,6 @@ const badgeTheItemOf = (link: HTMLAnchorElement, page: Document, view: PageWindo
   if (query === null) {
     suspectOnAGuide(view, needs, BADGE_SUSPICIONS.unreadableTradeLink);
 
-    return;
-  }
-
-  if (namesAUniqueItem(query)) {
     return;
   }
 
@@ -231,7 +259,14 @@ const buildBadge = (page: Document, needs: BadgeNeeds, href: string): BuiltBadge
   const tooltip = partOf(page, "span", BADGE_CLASSES.tooltip);
 
   badge.className = BADGE_CLASSES.badge;
-  badge.setAttribute("href", itemFinderAddressFor(needs.site, href));
+  badge.setAttribute("href", addressOf(page, needs, href));
+
+  for (const event of EVENTS_BEFORE_IT_OPENS) {
+    badge.addEventListener(event, () => {
+      keepTheAddressCurrent(badge, page, needs, href);
+    });
+  }
+
   badge.target = "_blank";
   badge.rel = "noopener";
   badge.setAttribute("aria-label", needs.copy.openInAlmost);

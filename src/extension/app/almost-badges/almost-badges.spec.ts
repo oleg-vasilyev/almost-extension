@@ -1,5 +1,4 @@
 import { ItemFinderAddressStub } from "@almost/shared/item-finder-address/item-finder-address.stub.ts";
-import { NamesAUniqueItemStub } from "@almost/shared/names-a-unique-item/names-a-unique-item.stub.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { THE_BADGE_ART, THE_LETTER_A_ART } from "./models/badge-art.ts";
 import { DISPLAY_FONT, THE_BADGE_STYLE } from "./models/badge-style.ts";
@@ -10,22 +9,24 @@ import { ExtensionErrorReportsStub } from "../error-reports/error-reports.stub.t
 
 const address = new ItemFinderAddressStub();
 
-const unique = new NamesAUniqueItemStub();
-
 const reports = new ExtensionErrorReportsStub();
 
 const visitsSpy = vi.fn<typeof suspectAGuideWithoutTradeLinks>();
 
 const scannedSpy = vi.fn<(found: number) => void>();
 
+const codeInSpy = vi.fn<(page: Document) => string | null>();
+
 const visitsStopSpy = vi.fn<() => void>();
 
 vi.mock("@almost/shared/item-finder-address/item-finder-address.ts", () => address.module);
 
-vi.mock("@almost/shared/names-a-unique-item/names-a-unique-item.ts", () => unique.module);
-
 vi.mock("./guide-without-trade-links/guide-without-trade-links.ts", () => ({
   suspectAGuideWithoutTradeLinks: (...args: readonly [Window, () => void]) => visitsSpy(...args),
+}));
+
+vi.mock("./path-of-building-code-reading/path-of-building-code-reading.ts", () => ({
+  pathOfBuildingCodeIn: (...args: readonly [Document]) => codeInSpy(...args),
 }));
 
 const { badgeTheGuideItems } = await import("./almost-badges.ts");
@@ -61,6 +62,8 @@ const AN_OTHER_RARES_QUERY = { type: "A Base Only The Other Rare Has" };
 
 const A_UNIQUES_QUERY = { name: "A Name Only The Unique Has" };
 
+const AN_OTHER_UNIQUES_QUERY = { type: "A Base Only The Other Unique Has", filters: { type_filters: { filters: { rarity: { option: "unique" } } } } };
+
 const A_SEARCH_ID = "https://www.pathofexile.com/trade2/search/poe2/Standard/Ab12Cd34";
 
 const BADGES = ".almost-guide-badge";
@@ -94,6 +97,8 @@ const A_RARES_LINK = hrefOf({ query: A_RARES_QUERY });
 const AN_OTHER_RARES_LINK = hrefOf({ query: AN_OTHER_RARES_QUERY });
 
 const A_UNIQUES_LINK = hrefOf({ query: A_UNIQUES_QUERY });
+
+const AN_OTHER_UNIQUES_LINK = hrefOf({ query: AN_OTHER_UNIQUES_QUERY });
 
 const tileOf = (href: string, style = ""): HTMLElement => {
   const tile = document.createElement("div");
@@ -137,8 +142,9 @@ const startOn = (...tiles: HTMLElement[]): (() => void) => {
 describe("badgeTheGuideItems", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    unique.unique(false);
     address.addressIs(THE_ADDRESS);
+    address.pathOfBuildingCodeFragmentForSpy.mockImplementation((code) => `#the fragment of ${code}`);
+    codeInSpy.mockReturnValue(null);
     visitsSpy.mockReturnValue({ scanned: scannedSpy, stop: visitsStopSpy });
     frames.length = NEVER;
     requestFrameSpy.mockImplementation((callback) => frames.push(callback));
@@ -174,7 +180,8 @@ describe("badgeTheGuideItems", () => {
 
       const badge = tile.querySelector(BADGES);
 
-      expect(address.itemFinderAddressForSpy.mock.calls).toEqual([[THE_SITE, A_RARES_LINK]]);
+      expect(address.itemFinderAddressForSpy).toHaveBeenCalled();
+      expect(new Set(address.itemFinderAddressForSpy.mock.calls.map((call) => JSON.stringify(call)))).toEqual(new Set([JSON.stringify([THE_SITE, A_RARES_LINK])]));
       expect(badge?.tagName).toBe("A");
       expect(badge?.getAttribute("href")).toBe(THE_ADDRESS);
       expect(badge?.getAttribute("target")).toBe("_blank");
@@ -265,23 +272,20 @@ describe("badgeTheGuideItems", () => {
   });
 
   describe("which items get one", () => {
-    it("asks the shared rule about the guide's query, the `query` of the link's `q`", () => {
-      startOn(tileOf(A_RARES_LINK));
-
-      expect(unique.namesAUniqueItemSpy.mock.calls).toEqual([[A_RARES_QUERY]]);
-    });
-
-    it("gives none to an item the shared rule calls a unique, and one to the rare beside it", () => {
-      unique.namesAUniqueItemSpy.mockReturnValueOnce(true).mockReturnValueOnce(false);
-
-      const aUnique = tileOf(A_UNIQUES_LINK);
+    it.each([
+      ["a name", A_UNIQUES_LINK],
+      ["the rarity unique", AN_OTHER_UNIQUES_LINK],
+    ])("gives one to a unique's link, which names %s, as to the rare beside it", (_case, href) => {
+      const aUnique = tileOf(href);
       const aRare = tileOf(A_RARES_LINK);
 
       startOn(aUnique, aRare);
 
-      expect(unique.namesAUniqueItemSpy.mock.calls).toEqual([[A_UNIQUES_QUERY], [A_RARES_QUERY]]);
-      expect(aUnique.querySelectorAll(BADGES)).toHaveLength(NEVER);
+      expect(aUnique.querySelectorAll(BADGES)).toHaveLength(ONCE);
       expect(aRare.querySelectorAll(BADGES)).toHaveLength(ONCE);
+      expect(new Set(address.itemFinderAddressForSpy.mock.calls.map((call) => JSON.stringify(call)))).toEqual(
+        new Set([JSON.stringify([THE_SITE, href]), JSON.stringify([THE_SITE, A_RARES_LINK])]),
+      );
     });
 
     it.each([
@@ -291,7 +295,7 @@ describe("badgeTheGuideItems", () => {
       ["a q that is JSON and no object", hrefOf("a bare string")],
       ["a q that is null", hrefOf(null)],
       ["an address that is no URL", "https://www.pathofexile.com/trade2/search/%"],
-    ])("gives none to a link with %s, and never asks the shared rule about it", (_case, href) => {
+    ])("gives none to a link with %s, and one to the rare beside it", (_case, href) => {
       const without = tileOf(href);
       const aRare = tileOf(A_RARES_LINK);
 
@@ -299,7 +303,6 @@ describe("badgeTheGuideItems", () => {
 
       expect(without.querySelectorAll(BADGES)).toHaveLength(NEVER);
       expect(aRare.querySelectorAll(BADGES)).toHaveLength(ONCE);
-      expect(unique.namesAUniqueItemSpy.mock.calls).toEqual([[A_RARES_QUERY]]);
     });
 
     it("leaves a link to another page alone", () => {
@@ -322,7 +325,6 @@ describe("badgeTheGuideItems", () => {
 
       expect(popup.querySelectorAll(BADGES)).toHaveLength(NEVER);
       expect(aRare.querySelectorAll(BADGES)).toHaveLength(ONCE);
-      expect(unique.namesAUniqueItemSpy.mock.calls).toEqual([[A_RARES_QUERY]]);
     });
 
     it("gives none where no ancestor holds an image, and writes no style for it", () => {
@@ -417,12 +419,10 @@ describe("badgeTheGuideItems", () => {
         expect(reports.suspectSpy).not.toHaveBeenCalled();
       });
 
-      it("raises noTile for a unique's link, before the shared rule is asked about it", () => {
-        unique.unique(true);
+      it("raises noTile for a unique's link with no tile, as for any other link", () => {
         startOn(bareOf(A_UNIQUES_LINK));
 
         expect(reports.suspectSpy).toHaveBeenCalledExactlyOnceWith(noTile);
-        expect(unique.namesAUniqueItemSpy).not.toHaveBeenCalled();
       });
 
       it("raises noTile, and not unreadableTradeLink, for a link with no tile whose q cannot be read", () => {
@@ -493,7 +493,6 @@ describe("badgeTheGuideItems", () => {
         expect(scannedSpy).toHaveBeenCalledExactlyOnceWith(TWO_LINKS);
         expect(aRare.querySelectorAll(BADGES)).toHaveLength(ONCE);
         expect(unreadable.querySelectorAll(BADGES)).toHaveLength(NEVER);
-        expect(unique.namesAUniqueItemSpy.mock.calls).toEqual([[A_RARES_QUERY]]);
         expect(reports.suspectSpy).not.toHaveBeenCalled();
       });
     });
@@ -511,7 +510,6 @@ describe("badgeTheGuideItems", () => {
 
         expect(without.querySelectorAll(BADGES)).toHaveLength(NEVER);
         expect(reports.suspectSpy).toHaveBeenCalledExactlyOnceWith(unreadableTradeLink);
-        expect(unique.namesAUniqueItemSpy).not.toHaveBeenCalled();
       });
 
       it.each([
@@ -548,7 +546,6 @@ describe("badgeTheGuideItems", () => {
       const aUnique = tileOf(A_UNIQUES_LINK);
       const aSearchId = tileOf(A_SEARCH_ID);
 
-      unique.namesAUniqueItemSpy.mockReturnValueOnce(false).mockReturnValueOnce(true);
       startOn(aRare, aUnique, aSearchId);
 
       expect(scannedSpy).toHaveBeenCalledExactlyOnceWith(THREE_LINKS);
@@ -653,6 +650,81 @@ describe("badgeTheGuideItems", () => {
     });
   });
 
+  describe("the guide's Path of Building code", () => {
+    const A_CODE = "a code only this spec's guide shows";
+
+    const ANOTHER_GUIDES_CODE = "a code only this spec's other guide shows";
+
+    it("adds the fragment the shared module writes for the code the page shows, after the address", () => {
+      const tile = tileOf(A_RARES_LINK);
+
+      codeInSpy.mockReturnValue(A_CODE);
+      startOn(tile);
+
+      expect(codeInSpy).toHaveBeenCalledWith(document);
+      expect(address.pathOfBuildingCodeFragmentForSpy).toHaveBeenCalledWith(A_CODE);
+      expect(tile.querySelector(BADGES)?.getAttribute("href")).toBe(`${THE_ADDRESS}#the fragment of ${A_CODE}`);
+    });
+
+    it("opens the address alone on a guide that shows no code", () => {
+      const tile = tileOf(A_RARES_LINK);
+
+      startOn(tile);
+
+      expect(address.pathOfBuildingCodeFragmentForSpy).not.toHaveBeenCalled();
+      expect(tile.querySelector(BADGES)?.getAttribute("href")).toBe(THE_ADDRESS);
+    });
+
+    it("writes the code into a badge drawn before the code's field, at the next scan", async () => {
+      const tile = tileOf(A_RARES_LINK);
+
+      startOn(tile);
+      codeInSpy.mockReturnValue(A_CODE);
+      document.body.append(document.createElement("input"));
+      await letTheObserverReport();
+      runTheFrames();
+
+      expect(tile.querySelector(BADGES)?.getAttribute("href")).toBe(`${THE_ADDRESS}#the fragment of ${A_CODE}`);
+    });
+
+    it("drops the code at the next scan once the page shows none, as on a guide reached from one that had one", async () => {
+      const tile = tileOf(A_RARES_LINK);
+
+      codeInSpy.mockReturnValue(A_CODE);
+      startOn(tile);
+      codeInSpy.mockReturnValue(null);
+      document.body.append(document.createElement("div"));
+      await letTheObserverReport();
+      runTheFrames();
+
+      expect(tile.querySelector(BADGES)?.getAttribute("href")).toBe(THE_ADDRESS);
+    });
+
+    it.each(["pointerdown", "focus"])("takes the code the page shows now at a %s, before the press opens the address", (event) => {
+      const tile = tileOf(A_RARES_LINK);
+
+      codeInSpy.mockReturnValue(A_CODE);
+      startOn(tile);
+      codeInSpy.mockReturnValue(ANOTHER_GUIDES_CODE);
+
+      const badge = tile.querySelector(BADGES);
+
+      badge?.dispatchEvent(new Event(event));
+
+      expect(badge?.getAttribute("href")).toBe(`${THE_ADDRESS}#the fragment of ${ANOTHER_GUIDES_CODE}`);
+    });
+
+    it("scans again when a field's value attribute changes, as the code's field may change in place", async () => {
+      const field = document.createElement("input");
+
+      startOn(tileOf(A_RARES_LINK), field);
+      field.setAttribute("value", A_CODE);
+      await letTheObserverReport();
+
+      expect(frames).toHaveLength(ONCE);
+    });
+  });
+
   describe("watching the page", () => {
     it("badges a tile added after the start, in the next animation frame and not before", async () => {
       const first = tileOf(A_RARES_LINK);
@@ -709,6 +781,9 @@ describe("badgeTheGuideItems", () => {
       const tile = tileOf(A_RARES_LINK);
 
       startOn(tile);
+
+      const first = tile.querySelector(BADGES);
+
       document.body.append(document.createElement("p"));
       await letTheObserverReport();
       runTheFrames();
@@ -717,8 +792,7 @@ describe("badgeTheGuideItems", () => {
       runTheFrames();
 
       expect(tile.querySelectorAll(BADGES)).toHaveLength(ONCE);
-      expect(address.itemFinderAddressForSpy).toHaveBeenCalledTimes(ONCE);
-      expect(unique.namesAUniqueItemSpy).toHaveBeenCalledTimes(ONCE);
+      expect(tile.querySelector(BADGES)).toBe(first);
     });
 
     it("swaps the badge for the other weapon set's when the guide puts another link in the same tile", async () => {
@@ -847,13 +921,9 @@ describe("badgeTheGuideItems", () => {
     });
 
     it("writes none for a page that has no badge", () => {
-      unique.unique(true);
+      startOn(document.createElement("p"));
 
-      const aUnique = tileOf(A_UNIQUES_LINK);
-
-      startOn(aUnique);
-
-      expect(unique.namesAUniqueItemSpy).toHaveBeenCalledTimes(ONCE);
+      expect(document.querySelectorAll(BADGES)).toHaveLength(NEVER);
       expect(document.head.querySelector(THE_STYLE)).toBeNull();
     });
 

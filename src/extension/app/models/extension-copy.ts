@@ -8,8 +8,8 @@ export interface ExtensionCopy {
 
 export const ENGLISH_EXTENSION_COPY = {
   name: "Almost: PoE2 Trade Tool",
-  description: "Finds the items for sale on the Path of Exile 2 trade site that come closest to the one your build guide links to.",
-  openInAlmost: "Open in Almost to see items like this one for sale, from the closest down to the cheapest",
+  description: "Finds the items on the Path of Exile 2 trade site closest to your guide's item, or the ones that make the build strongest.",
+  openInAlmost: "Open in Almost to see items like this one for sale, closest or strongest for the build first, cheapest last",
   badgeWordAfterItsA: "lmost",
   badgeTooltip: "Find on Almost",
 } as const satisfies ExtensionCopy;

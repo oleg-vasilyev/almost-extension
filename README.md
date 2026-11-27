@@ -2,7 +2,7 @@
   <a href="https://almost.trade"><img src="pictures/banner.png" width="820" alt="Almost: the Chrome extension for Path of Exile 2 trade"></a>
 </p>
 
-<h3 align="center">Open a rare item from a build guide and see real listings like it,<br>closest first, in about 30 seconds.</h3>
+<h3 align="center">Open an item from a guide and see real listings like it in about 30 seconds,<br>the closest or the strongest for your build first.</h3>
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/almost/aihelhijhgmcaddmcnioinemckpdkgpf"><img src="https://img.shields.io/chrome-web-store/v/aihelhijhgmcaddmcnioinemckpdkgpf?label=Chrome%20Web%20Store&color=c9a24a" alt="The version in the Chrome Web Store"></a>
@@ -39,13 +39,14 @@ This repository holds every line of the Chrome extension the Web Store lists as
   - [Check that the store's version is this code](#check-that-the-stores-version-is-this-code)
   - [How the code is laid out](#how-the-code-is-laid-out)
 - [Bugs, ideas and security](#bugs-ideas-and-security)
+- [Acknowledgements](#acknowledgements)
 - [Licence](#licence)
 
 ## From guide to listing
 
-A build guide's item is often not for sale, or costs a fortune. The [Almost](https://almost.trade)
+A build's item is often not for sale, or costs a fortune. The [Almost](https://almost.trade)
 site finds the items for sale on the Path of Exile 2 trade site that come closest to the one your
-build guide links to; the extension runs those searches for it, with your own login.
+guide links to, or, from the guide's Path of Building code, the ones that make the build strongest; the extension runs those searches for it, with your own login.
 
 <table>
   <tr>
@@ -53,7 +54,7 @@ build guide links to; the extension runs those searches for it, with your own lo
       <img src="pictures/step-1-start.png" alt="The Almost badge on a guide's item, and a Path of Building code">
       <h4>1. Pick the item</h4>
       Click the Almost badge on a mobalytics guide, or paste the item's trade link at
-      almost.trade. A Path of Building code shows the whole build's gear first.
+      almost.trade. A build's Path of Building code, pasted there, opens its whole gear first.
     </td>
     <td width="33%" valign="top">
       <img src="pictures/step-2-search.png" alt="Almost's item finder at work, the first listings already on its chart">
@@ -63,7 +64,7 @@ build guide links to; the extension runs those searches for it, with your own lo
     <td width="33%" valign="top">
       <img src="pictures/step-3-listings.png" alt="A listing for sale with each of its lines marked against the guide's">
       <h4>3. Choose one to buy</h4>
-      You see real listings, from the closest match down to the cheapest, with each mod marked
+      You see real listings, closest or strongest for the build first and cheapest last, with each mod marked
       against the guide's: met, above, below or missing.
     </td>
   </tr>
@@ -86,7 +87,7 @@ trades or lists anything for you.
 - **It stores nothing.** Each answer is forgotten once it is handed over, and there are no
   settings to keep.
 - **It sends Almost's server only error reports.** When the extension's code breaks, or a guide has
-  a trade link it cannot badge, it sends a short report. It never adds your login, the guide's
+  a trade link it cannot badge or none at all, it sends a short report. It never adds your login, the guide's
   address or the item.
 - **The page can ask it for only seven requests.** The almost.trade tab picks one, the
   extension writes its address itself, and anything else is refused.
@@ -106,7 +107,7 @@ The extension holds two host permissions and runs on two more sites.
 | `https://www.pathofexile.com/*` | Runs trade searches for the Almost site, with the login your browser already has. |
 | `https://web.poecdn.com/*` | Reads the game's public currency exchange rates. |
 | `https://almost.trade/*` | Carries messages between the Almost page and the extension, and receives the extension's error reports. |
-| `https://mobalytics.gg/poe-2/*` | Adds the Almost badge to the items with a trade link on build guides, uniques aside. |
+| `https://mobalytics.gg/poe-2/*` | Adds the Almost badge to the items with a trade link on build guides, and puts the guide's Path of Building code, when it shows one, in the badge's link. |
 
 It asks for no other permission: no `cookies`, `tabs`, `storage`, `webRequest` or
 `history`. Clicking its toolbar button opens almost.trade in a new tab, which Chrome allows
@@ -177,8 +178,8 @@ with the hashes it checks the files against.
 - `src/extension/app/` — the extension. `background.ts`, `site.content.ts` and
   `mobalytics.content.ts` are its three entry points.
 - `src/shared/` — what the Almost site and the extension agree on: the messages they
-  exchange, the address a badge opens, which guide items get one, and what an error report
-  holds. The site reads the same files.
+  exchange, the address a badge opens and what an error report holds. The site reads the same
+  files.
 
 The rest of Almost, the site included, is kept in a private repository. This one holds a copy of the extension,
 written again by that repository's workflow at every release, so a change merged here would
@@ -190,6 +191,11 @@ be gone at the next one.
   [issue](../../issues) here.
 - **A security problem:** please don't open a public issue; [SECURITY.md](SECURITY.md) says
   where to write.
+
+## Acknowledgements
+
+RePoE-fork and Path of Building Community lead the list of people and projects behind Almost;
+[almost.trade/credits](https://almost.trade/credits) names them all.
 
 ## Licence
 

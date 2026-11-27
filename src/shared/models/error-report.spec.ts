@@ -19,6 +19,8 @@ describe("the error report's contract", () => {
       privacy: "privacy",
       terms: "terms",
       contact: "contact",
+      credits: "credits",
+      articles: "articles",
       oops: "oops",
       other: "other",
       guide: "guide",

@@ -6,14 +6,32 @@ type ItemFinderAddressModule = typeof import("./item-finder-address.ts");
 export class ItemFinderAddressStub {
   public itemFinderAddressForSpy = vi.fn<ItemFinderAddressModule["itemFinderAddressFor"]>();
 
+  public buildFragmentForSpy = vi.fn<ItemFinderAddressModule["buildFragmentFor"]>();
+
+  public buildFragmentOfSpy = vi.fn<ItemFinderAddressModule["buildFragmentOf"]>();
+
+  public pathOfBuildingCodeFragmentForSpy = vi.fn<ItemFinderAddressModule["pathOfBuildingCodeFragmentFor"]>();
+
+  public pathOfBuildingCodeFragmentOfSpy = vi.fn<ItemFinderAddressModule["pathOfBuildingCodeFragmentOf"]>();
+
   public readonly module: ItemFinderAddressModule;
 
   public constructor() {
     this.addressIs("an address only the stub gives");
+    this.buildFragmentForSpy.mockReturnValue("#a fragment only the stub writes");
+    this.buildFragmentOfSpy.mockReturnValue(null);
+    this.pathOfBuildingCodeFragmentForSpy.mockReturnValue("#a code fragment only the stub writes");
+    this.pathOfBuildingCodeFragmentOfSpy.mockReturnValue(null);
 
     this.module = {
       THE_TRADE_LINK_PARAMETER: "a trade parameter only the stub names",
       itemFinderAddressFor: (...args: Parameters<ItemFinderAddressModule["itemFinderAddressFor"]>) => this.itemFinderAddressForSpy(...args),
+      buildFragmentFor: (...args: Parameters<ItemFinderAddressModule["buildFragmentFor"]>) => this.buildFragmentForSpy(...args),
+      buildFragmentOf: (...args: Parameters<ItemFinderAddressModule["buildFragmentOf"]>) => this.buildFragmentOfSpy(...args),
+      pathOfBuildingCodeFragmentFor: (...args: Parameters<ItemFinderAddressModule["pathOfBuildingCodeFragmentFor"]>) =>
+        this.pathOfBuildingCodeFragmentForSpy(...args),
+      pathOfBuildingCodeFragmentOf: (...args: Parameters<ItemFinderAddressModule["pathOfBuildingCodeFragmentOf"]>) =>
+        this.pathOfBuildingCodeFragmentOfSpy(...args),
     };
   }
 
