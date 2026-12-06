@@ -20,10 +20,31 @@ const ONCE = 1;
 
 const THE_NEXT_TASK = 0;
 
+const allowed = async (): Promise<boolean> => true;
+
+const refused = async (): Promise<boolean> => false;
+
+const unaskable = async (): Promise<boolean> => {
+  throw new TypeError("a permission the browser cannot check");
+};
+
 const settled = async (): Promise<void> => {
   await new Promise((resolve) => {
     setTimeout(resolve, THE_NEXT_TASK);
   });
+};
+
+const withUnhandledRejectionsWatched = async (run: () => Promise<void>): Promise<ReturnType<typeof vi.fn>> => {
+  const unhandled = vi.fn();
+  process.on("unhandledRejection", unhandled);
+
+  try {
+    await run();
+  } finally {
+    process.off("unhandledRejection", unhandled);
+  }
+
+  return unhandled;
 };
 
 beforeEach(() => {
@@ -32,15 +53,17 @@ beforeEach(() => {
 });
 
 describe("postReport", () => {
-  it("posts to the receiver at the site's address", () => {
-    postReport(A_REPORT, fetcher);
+  it("posts to the receiver at the site's address", async () => {
+    postReport(A_REPORT, fetcher, allowed);
+    await settled();
 
     expect(fetcher).toHaveBeenCalledTimes(ONCE);
     expect(fetcher.mock.calls[0]?.[0]).toBe(`${SITE_ADDRESS}${ERROR_REPORTS_ADDRESS}`);
   });
 
-  it("posts with no-cors, keepalive and a plain-text content type", () => {
-    postReport(A_REPORT, fetcher);
+  it("posts with no-cors, keepalive and a plain-text content type", async () => {
+    postReport(A_REPORT, fetcher, allowed);
+    await settled();
 
     expect(fetcher.mock.calls[0]?.[1]).toEqual({
       method: "POST",
@@ -51,8 +74,9 @@ describe("postReport", () => {
     });
   });
 
-  it("posts a batch of the one report as the body", () => {
-    postReport(A_REPORT, fetcher);
+  it("posts a batch of the one report as the body", async () => {
+    postReport(A_REPORT, fetcher, allowed);
+    await settled();
 
     const body = fetcher.mock.calls[0]?.[1]?.body;
 
@@ -60,14 +84,31 @@ describe("postReport", () => {
     expect(JSON.parse(String(body))).toEqual({ reports: [A_REPORT] });
   });
 
-  it("returns nothing and lets no rejection escape when the post fails", async () => {
-    const unhandled = vi.fn();
-    process.on("unhandledRejection", unhandled);
-    fetcher.mockRejectedValue(new TypeError("a failed post"));
-
-    const result = postReport(A_REPORT, fetcher);
+  it("posts nothing when the player has not allowed the reports", async () => {
+    postReport(A_REPORT, fetcher, refused);
     await settled();
-    process.off("unhandledRejection", unhandled);
+
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("posts nothing, and lets no rejection escape, when whether they are allowed cannot be told", async () => {
+    const unhandled = await withUnhandledRejectionsWatched(async () => {
+      postReport(A_REPORT, fetcher, unaskable);
+      await settled();
+    });
+
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(unhandled).not.toHaveBeenCalled();
+  });
+
+  it("returns nothing and lets no rejection escape when the post fails", async () => {
+    fetcher.mockRejectedValue(new TypeError("a failed post"));
+    let result: unknown = null;
+
+    const unhandled = await withUnhandledRejectionsWatched(async () => {
+      result = postReport(A_REPORT, fetcher, allowed);
+      await settled();
+    });
 
     expect(result).toBeUndefined();
     expect(fetcher).toHaveBeenCalledTimes(ONCE);

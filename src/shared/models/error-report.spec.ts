@@ -11,7 +11,7 @@ describe("the error report's contract", () => {
     expect(ERROR_REPORT_KINDS).toEqual({ crash: "crash", uncaughtError: "uncaught-error", suspicion: "suspicion", didNotStart: "did-not-start" });
   });
 
-  it("names every page a report may come from, the extension's background among them", () => {
+  it("names every page a report may come from, a poe.ninja character's page and the extension's background among them", () => {
     expect(ERROR_REPORT_PAGES).toEqual({
       finder: "finder",
       build: "build",
@@ -24,6 +24,7 @@ describe("the error report's contract", () => {
       oops: "oops",
       other: "other",
       guide: "guide",
+      character: "character",
       background: "background",
     });
   });

@@ -1,10 +1,12 @@
 import { ERROR_REPORT_PAGES } from "@almost/shared/models/error-report.ts";
-import { THE_EXTENSIONS_SCHEME } from "@almost/shared/models/extension-origin.ts";
-import { browser } from "wxt/browser";
+import { type Browser, browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
+import { holdTheBadgeScripts } from "./badge-script-registrations/badge-script-registrations.ts";
 import { errorReportIn } from "./error-reports/message-reading/message-reading.ts";
 import { errorReportsOn } from "./error-reports/error-reports.ts";
 import { postReport } from "./error-reports/posted-reports/posted-reports.ts";
+import { BADGE_HOSTS } from "./models/badge-hosts.ts";
+import { THE_DATA_COLLECTION_REPORTS_NEED } from "./models/report-data-collection.ts";
 import { SITE_ADDRESS } from "./models/site-address.ts";
 import { openTheSiteOnEveryClick } from "./toolbar-button/toolbar-button.ts";
 import { answerTrade2 } from "./trade2-call/trade2-call.ts";
@@ -14,13 +16,19 @@ const NO_ANSWER_TO_WAIT_FOR = false;
 
 const fetchOnTheWorker: typeof fetch = async (url, init) => fetch(url, init);
 
+const THE_REPORTS_PERMISSION: Browser.permissions.Permissions & { readonly data_collection: readonly string[] } = {
+  data_collection: [THE_DATA_COLLECTION_REPORTS_NEED],
+};
+
+const reportsAreAllowed = async (): Promise<boolean> => (import.meta.env.FIREFOX ? browser.permissions.contains(THE_REPORTS_PERMISSION) : true);
+
 export default defineBackground(() => {
   const reports = errorReportsOn({
     page: ERROR_REPORT_PAGES.background,
     version: browser.runtime.getManifest().version,
-    origin: `${THE_EXTENSIONS_SCHEME}${browser.runtime.id}`,
+    origin: new URL(browser.runtime.getURL("/")).origin,
     send: (report) => {
-      postReport(report, fetchOnTheWorker);
+      postReport(report, fetchOnTheWorker, reportsAreAllowed);
     },
   });
 
@@ -31,6 +39,9 @@ export default defineBackground(() => {
     reports.erred(event.reason);
   });
   browser.runtime.onMessage.addListener(reports.guarded(answerOurOwn, NO_ANSWER_TO_WAIT_FOR));
+  holdTheBadgeScripts({ scripting: browser.scripting, hosts: BADGE_HOSTS }).catch((error: unknown) => {
+    reports.erred(error);
+  });
   openTheSiteOnEveryClick({
     clicks: browser.action.onClicked,
     openTab: async (url) => browser.tabs.create({ url }),
@@ -48,7 +59,7 @@ const answerOurOwn = (...[message, sender, sendResponse]: Parameters<MessageList
   const report = errorReportIn(message);
 
   if (report !== null) {
-    postReport(report, fetchOnTheWorker);
+    postReport(report, fetchOnTheWorker, reportsAreAllowed);
 
     return NO_ANSWER_TO_WAIT_FOR;
   }

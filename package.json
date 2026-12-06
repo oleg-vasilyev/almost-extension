@@ -12,6 +12,7 @@
   ],
   "scripts": {
     "test": "vitest run --config src/extension/vitest.extension.config.ts && vitest run --config src/shared/vitest.shared.config.ts",
-    "zip": "wxt zip src/extension --mode store"
+    "zip": "wxt zip src/extension --mode store",
+    "zip:firefox": "wxt zip src/extension --mode store -b firefox"
   }
 }

@@ -19,6 +19,7 @@ export const ERROR_REPORT_PAGES = {
   oops: "oops",
   other: "other",
   guide: "guide",
+  character: "character",
   background: "background",
 } as const;
 

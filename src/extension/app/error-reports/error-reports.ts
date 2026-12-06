@@ -2,7 +2,7 @@ import { ERROR_REPORT_CAPS, ERROR_REPORT_KINDS, type ERROR_REPORT_PAGES, type Er
 import { thrownTextOf } from "@almost/shared/thrown-text/thrown-text.ts";
 
 
-export type ExtensionPage = typeof ERROR_REPORT_PAGES.guide | typeof ERROR_REPORT_PAGES.background;
+export type ExtensionPage = typeof ERROR_REPORT_PAGES.guide | typeof ERROR_REPORT_PAGES.character | typeof ERROR_REPORT_PAGES.background;
 
 export interface ErrorReportsNeeds {
   readonly page: ExtensionPage;

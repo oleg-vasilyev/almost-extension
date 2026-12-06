@@ -1,12 +1,12 @@
 <p align="center">
-  <a href="https://almost.trade"><img src="pictures/banner.png" width="820" alt="Almost: the Chrome extension for Path of Exile 2 trade"></a>
+  <a href="https://almost.trade"><img src="pictures/banner.png" width="820" alt="Almost: the browser extension for Path of Exile 2 trade"></a>
 </p>
 
-<h3 align="center">Open an item from a guide and see real listings like it in about 30 seconds,<br>the closest or the strongest for your build first.</h3>
+<h3 align="center">Open an item from a guide and see real listings like it in about a minute,<br>the closest or the strongest for your build first.</h3>
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/almost/aihelhijhgmcaddmcnioinemckpdkgpf"><img src="https://img.shields.io/chrome-web-store/v/aihelhijhgmcaddmcnioinemckpdkgpf?label=Chrome%20Web%20Store&color=c9a24a" alt="The version in the Chrome Web Store"></a>
-  <a href="../../actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/oleg-vasilyev/almost-extension/release.yml?label=store%20build" alt="The workflow that builds the store's zip"></a>
+  <a href="../../actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/oleg-vasilyev/almost-extension/release.yml?label=store%20build" alt="The workflow that builds the stores' zips"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-c9a24a" alt="MIT licence"></a>
 </p>
 
@@ -17,17 +17,14 @@
   &nbsp;·&nbsp;
   <a href="#is-it-safe">Is it safe?</a>
   &nbsp;·&nbsp;
-  <a href="#check-that-the-stores-version-is-this-code">Check a release</a>
+  <a href="#check-that-the-stores-got-this-code">Check a release</a>
+  &nbsp;·&nbsp;
+  <a href="https://www.patreon.com/AlmostTrade">Support on Patreon</a>
 </p>
 
-<br>
-
-<p align="center">
-  <img src="pictures/the-item-finder.png" width="900" alt="Almost's item finder: the guide's item on the left, every listing found on a chart, and the closest one for sale below it">
-</p>
-
-This repository holds every line of the Chrome extension the Web Store lists as
-*Almost: PoE2 Trade Tool*, so you can check what it does before you install it.
+This repository holds every line of the browser extension the Chrome Web Store lists as
+*Almost: PoE2 Trade Tool*, and of its Firefox build, so you can check what it does before you
+install it.
 
 ## Contents
 
@@ -36,10 +33,11 @@ This repository holds every line of the Chrome extension the Web Store lists as
 - [For developers](#for-developers)
   - [What it can reach](#what-it-can-reach)
   - [The requests it can send](#the-requests-it-can-send)
-  - [Check that the store's version is this code](#check-that-the-stores-version-is-this-code)
+  - [Check that the stores got this code](#check-that-the-stores-got-this-code)
   - [How the code is laid out](#how-the-code-is-laid-out)
 - [Bugs, ideas and security](#bugs-ideas-and-security)
-- [Acknowledgements](#acknowledgements)
+- [Support Almost](#support-almost)
+- [Credits](#credits)
 - [Licence](#licence)
 
 ## From guide to listing
@@ -48,27 +46,25 @@ A build's item is often not for sale, or costs a fortune. The [Almost](https://a
 site finds the items for sale on the Path of Exile 2 trade site that come closest to the one your
 guide links to, or, from the guide's Path of Building code, the ones that make the build strongest; the extension runs those searches for it, with your own login.
 
-<table>
-  <tr>
-    <td width="33%" valign="top">
-      <img src="pictures/step-1-start.png" alt="The Almost badge on a guide's item, and a Path of Building code">
-      <h4>1. Pick the item</h4>
-      Click the Almost badge on a mobalytics guide, or paste the item's trade link at
-      almost.trade. A build's Path of Building code, pasted there, opens its whole gear first.
-    </td>
-    <td width="33%" valign="top">
-      <img src="pictures/step-2-search.png" alt="Almost's item finder at work, the first listings already on its chart">
-      <h4>2. Wait about 30 seconds</h4>
-      The extension runs the searches on pathofexile.com for you, at the pace the trade site allows.
-    </td>
-    <td width="33%" valign="top">
-      <img src="pictures/step-3-listings.png" alt="A listing for sale with each of its lines marked against the guide's">
-      <h4>3. Choose one to buy</h4>
-      You see real listings, closest or strongest for the build first and cheapest last, with each mod marked
-      against the guide's: met, above, below or missing.
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="pictures/nearly-as-strong-for-far-less.png" width="900" alt="Your guide's item costs a fortune? With Almost, buy one nearly as strong for far less.">
+</p>
+
+<p align="center">
+  <img src="pictures/the-badge-on-a-guide.png" width="900" alt="The Almost badge on an item of a Mobalytics guide and on the items a poe.ninja character wears. It opens the item on almost.trade, where the searches start at once; a trade link or a Path of Building code can also be pasted there.">
+</p>
+
+<p align="center">
+  <img src="pictures/scored-in-your-build.png" width="900" alt="Path of Building's own calculator scores each item it reads, and the best buys run from the strongest down to the cheapest.">
+</p>
+
+<p align="center">
+  <img src="pictures/what-each-item-gains-and-lacks.png" width="900" alt="Each line of a listing marked against the guide's: met, above, below or missing.">
+</p>
+
+<p align="center">
+  <img src="pictures/a-whole-build-from-a-code.png" width="900" alt="A pasted Path of Building code opens the whole build's gear, and each rare and unique opens its own search, ranked by power.">
+</p>
 
 Every purchase stays yours, made in the game with the seller. The extension never buys,
 trades or lists anything for you.
@@ -76,23 +72,24 @@ trades or lists anything for you.
 ## Is it safe?
 
 <p align="center">
-  <img src="pictures/how-data-moves.png" width="860" alt="Inside your Chrome, the almost.trade tab and the extension pass searches and answers to each other, and the extension adds the badge to mobalytics guides. Outside Chrome, the extension talks to pathofexile.com with your login, to web.poecdn.com without one, and sends almost.trade's server only short error reports.">
+  <img src="pictures/how-data-moves.png" width="860" alt="Inside your browser, the almost.trade tab and the extension pass searches and answers to each other, and the extension adds the badge to Mobalytics guides and poe.ninja characters. Outside the browser, the extension talks to pathofexile.com with your login, to web.poecdn.com without one, and sends almost.trade's server only short error reports.">
 </p>
 
-- **It never reads your cookies.** Chrome adds your pathofexile.com login to the requests
+- **It never reads your cookies.** Your browser adds your pathofexile.com login to the requests
   itself, as it does when you search on the trade site. The extension cannot see that login.
 - **The trade site's answers stay in your browser.** Every answer from pathofexile.com goes
   to the almost.trade tab and nowhere else, and reaches us only if you attach it to a problem
   report. [The Privacy page](https://almost.trade/privacy) says what the site does with them.
 - **It stores nothing.** Each answer is forgotten once it is handed over, and there are no
   settings to keep.
-- **It sends Almost's server only error reports.** When the extension's code breaks, or a guide has
-  a trade link it cannot badge or none at all, it sends a short report. It never adds your login, the guide's
-  address or the item.
+- **It sends Almost's server only error reports.** When the extension's code breaks, a guide has
+  a trade link it cannot badge or none at all, or a poe.ninja character's page is left with no item badged, it
+  sends a short report. It never adds your login, the page's address or the item. In Firefox it
+  sends them only once you allow it to collect technical and interaction data.
 - **The page can ask it for only seven requests.** The almost.trade tab picks one, the
   extension writes its address itself, and anything else is refused.
-- **The store gets exactly this code.** Each release's zip comes from this repository's own
-  workflow, with its SHA-256, so you can build it yourself and compare.
+- **The stores get exactly this code.** Each release's zips come from this repository's own
+  workflow, with their SHA-256, so you can build them yourself and compare.
 
 The sections below show the code behind each one.
 
@@ -100,28 +97,34 @@ The sections below show the code behind each one.
 
 ### What it can reach
 
-The extension holds two host permissions and runs on two more sites.
+The extension holds two host permissions and runs on a third site. In Chrome it asks for two
+more, mobalytics.gg and poe.ninja, each only when you turn the Almost badge on for it; Firefox
+asks you to allow both when you add the extension.
 
 | Where | Why |
 | --- | --- |
 | `https://www.pathofexile.com/*` | Runs trade searches for the Almost site, with the login your browser already has. |
 | `https://web.poecdn.com/*` | Reads the game's public currency exchange rates. |
-| `https://almost.trade/*` | Carries messages between the Almost page and the extension, and receives the extension's error reports. |
-| `https://mobalytics.gg/poe-2/*` | Adds the Almost badge to the items with a trade link on build guides, and puts the guide's Path of Building code, when it shows one, in the badge's link. |
+| `https://almost.trade/*` | Carries messages between the Almost page and the extension, receives the extension's error reports, and, in Chrome, shows the extension's own "Turn it on for" row. |
+| `https://mobalytics.gg/*` | Adds the Almost badge to the items with a trade link on build guides, and puts the guide's Path of Building code, when it shows one, in the badge's link. In Chrome it is optional, asked in Chrome's own dialog when you turn the badge on at almost.trade. |
+| `https://poe.ninja/*` | Adds the Almost badge to each item on a character's page, and puts the character's Path of Building code in the badge's link. In Chrome it is optional, asked in the same way. |
 
-It asks for no other permission: no `cookies`, `tabs`, `storage`, `webRequest` or
-`history`. Clicking its toolbar button opens almost.trade in a new tab, which Chrome allows
-with no permission. You can check this in [`src/extension/wxt.config.ts`](src/extension/wxt.config.ts)
-and in the `manifest.json` Chrome installed.
+Its one other permission in Chrome is `scripting`, which Chrome shows no warning for: with it the
+extension runs the badge's script on mobalytics.gg or poe.ninja only while that site is allowed. The
+Firefox build also asks, as an option, to collect technical and interaction data, which its error reports
+wait for. It asks for no `cookies`, `tabs`, `storage`, `webRequest` or `history`. Clicking its toolbar
+button opens almost.trade in a new tab, which needs no permission. You can check this in [`src/extension/wxt.config.ts`](src/extension/wxt.config.ts)
+and in the `manifest.json` your browser installed.
 
-**It sends Almost's server only its error reports.** When its code breaks, or when a guide
-page has a trade link it cannot badge, or none at all, it posts a short report to almost.trade. A report holds the
+**It sends Almost's server only its error reports.** When its code breaks, when a guide
+page has a trade link it cannot badge, or none at all, or when a poe.ninja character's page is left with no item badged, it posts a short report to almost.trade. A report holds the
 error's name, the first 200 characters of its message with any web address cut to the
 site's name, the files and lines of the extension's code it passed through, whether it
-came from a guide page or from the background, and the version; a badge report holds a
-fixed label instead of the error. It never adds the guide's address, the item or your
+came from a guide page, poe.ninja or the background, and the version; a badge report holds a
+fixed label instead of the error. It never adds the page's address, the item or your
 login to a report, though an error's message may quote what the page held when it broke ([`error-reports.ts`](src/extension/app/error-reports/error-reports.ts),
-[`error-report.ts`](src/shared/models/error-report.ts)).
+[`error-report.ts`](src/shared/models/error-report.ts)). In Firefox the
+extension sends no report until you allow it to collect technical and interaction data, a permission you may refuse.
 
 ### The requests it can send
 
@@ -148,22 +151,25 @@ No page asks for **an error report**: the extension sends one itself, as
 `POST https://almost.trade/api/errors`, with no login
 ([`posted-reports.ts`](src/extension/app/error-reports/posted-reports/posted-reports.ts)).
 
-### Check that the store's version is this code
+### Check that the stores got this code
 
 Each release of the extension is a tag here, `v<version>`, and the version is the one the
-Chrome Web Store shows. The tag's [release](../../releases) carries the zip the store got,
-built by this repository's own workflow from that tag, with its SHA-256 and a
+stores show. The tag's [release](../../releases) carries the zip each store got, built by this
+repository's own workflow from that tag, with its SHA-256 and a
 [build attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations).
+It also carries the tag's source as a zip, which Mozilla's reviewers build the Firefox zip from.
+Releases before `v0.6.0` carry the Chrome Web Store's zip alone.
 
-To build the zip yourself, with Node.js 24.15.0, the version the workflow uses:
+To build the zips yourself, with Node.js 24.15.0, the version the workflow uses:
 
 ```sh
 git checkout v<version>
 npm ci
 npm run zip
+npm run zip:firefox
 ```
 
-The zip lands in `reports/extension/`; compare its SHA-256 with the one in the release.
+The zips land in `reports/extension/`; compare their SHA-256 with the ones in the release.
 
 The build is not minified, so you can also read the code Chrome installed. Chrome keeps it
 in your profile's `Extensions` folder, in a folder named after the extension's ID, the last part of its Web Store address. Every file there is
@@ -175,8 +181,9 @@ with the hashes it checks the files against.
 
 ### How the code is laid out
 
-- `src/extension/app/` — the extension. `background.ts`, `site.content.ts` and
-  `mobalytics.content.ts` are its three entry points.
+- `src/extension/app/` — the extension. `background.ts`, `site.content.ts`,
+  `mobalytics.content.ts`, `poe-ninja.content.ts` and the page `badge-offer.html` are its five
+  entry points; the Firefox build leaves the page out.
 - `src/shared/` — what the Almost site and the extension agree on: the messages they
   exchange, the address a badge opens and what an error report holds. The site reads the same
   files.
@@ -192,16 +199,78 @@ be gone at the next one.
 - **A security problem:** please don't open a public issue; [SECURITY.md](SECURITY.md) says
   where to write.
 
-## Acknowledgements
+## Support Almost
 
-RePoE-fork and Path of Building Community lead the list of people and projects behind Almost;
-[almost.trade/credits](https://almost.trade/credits) names them all.
+Almost is free for every player, and kept going by patrons on
+[Patreon](https://www.patreon.com/AlmostTrade), from $3 a month.
+
+## Credits
+
+Thank you to everyone we build on: the game, the data, the fonts and the people we could not
+have made Almost without. [almost.trade/credits](https://almost.trade/credits) says the same.
+
+**The game.** [Path of Exile 2](https://pathofexile2.com) by
+[Grinding Gear Games](https://www.grindinggear.com) is the game we keep coming back to, and the
+reason Almost exists. The names, modifiers and pictures of every item are theirs.
+
+**Game data**
+
+- [RePoE-fork](https://github.com/repoe-fork/poe2) — the backbone. It exports the game's items,
+  modifiers and their tiers, and every search starts from its tables. It carries on
+  [RePoE](https://github.com/brather1ng/RePoE) by brather1ng.
+- [pathofexile-dat](https://github.com/SnosMe/poe-dat-viewer) — by SnosMe. It fetches the game's
+  files straight from Grinding Gear Games' patch server, and that is how we know what an essence or
+  an alloy adds to each kind of item.
+- [dat-schema](https://github.com/poe-tool-dev/dat-schema) — by the poe-tool-dev community: the
+  map that makes those files readable.
+
+**Running Path of Building on almost.trade**
+
+- [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) —
+  the planner where players work out their characters. A code from it opens the whole build, and
+  Path of Building's own calculator weighs each item we find for sale against it.
+- [Lua](https://github.com/atty303/lua) — by Lua.org, PUC-Rio, in atty303's fork, free under the
+  [MIT License](https://almost.trade/path-of-building/lua-engine.lua-licence.txt). Path of
+  Building runs on it in your browser, compiled to WebAssembly.
+- [luautf8](https://github.com/starwing/luautf8) — by Xavier Wang, free under the
+  [MIT License](https://almost.trade/path-of-building/lua-engine.luautf8-licence.txt). It gives
+  that Lua the Unicode strings Path of Building expects.
+
+**Fonts**
+
+- [Fontin](https://www.exljbris.com) — by Jos Buivenga (exljbris), free under his
+  [font licence](https://www.exljbris.com/eula.html). It draws the item cards, names and modifier
+  lines alike, just as the game's own trade site does.
+- [Cinzel](https://github.com/NDISCOVER/Cinzel) — by Natanael Gama, under the
+  [SIL Open Font License](https://openfontlicense.org). The headings are cut in it, and its sister face, Cinzel Decorative, spells our name.
+- [Inter](https://github.com/rsms/inter) — by Rasmus Andersson, under the
+  [SIL Open Font License](https://openfontlicense.org). It sets everything else you read on
+  almost.trade.
+
+**Build and guide sites.** We send you to these sites, and read the builds you bring from them.
+None of them is affiliated with Almost or endorses it.
+
+- [Mobalytics](https://mobalytics.gg/poe-2) — build guides. With our badge on, each item whose trade
+  link we can read opens its search on almost.trade in one click.
+- [pobarchives](https://pobarchives.com/builds/poe2) — a vault of Path of Building codes of every
+  kind.
+- [poe.ninja](https://poe.ninja/poe2) — what the league is playing right now, and what it all
+  costs. Our badge, once on for poe.ninja too, takes any item a character wears to almost.trade.
+- [Maxroll](https://maxroll.gg/poe2) — build guides, and clear explanations of how the game's
+  systems work.
+
+**Community.** To everyone on [r/PathOfExile2](https://www.reddit.com/r/PathOfExile2/) who shares
+builds, answers questions and talks trade: thank you for making the game more fun to play and
+easier to learn.
+
+**YouTube creators.** They helped us along the way: [YbuBaKa](https://www.youtube.com/@ybubaka)
+and [Qordes](https://www.youtube.com/@Qordes).
 
 ## Licence
 
 The code is under [MIT](LICENSE).
 
-Path of Exile 2's logo and its item pictures, seen in the screenshots above, belong to
+Path of Exile 2's logo and its item pictures, seen above, belong to
 Grinding Gear Games and are not under MIT.
 
 Free and unofficial: not affiliated with or endorsed by Grinding Gear Games.

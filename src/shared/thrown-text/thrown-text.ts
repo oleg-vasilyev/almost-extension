@@ -1,4 +1,5 @@
 import { ERROR_REPORT_CAPS } from "../models/error-report.ts";
+import { THE_FIREFOX_EXTENSIONS_SCHEME } from "../models/extension-origin.ts";
 
 
 export type ThrownText = { readonly name: string; readonly message: string; readonly frames: readonly string[] };
@@ -23,7 +24,10 @@ export const thrownTextOf = (error: unknown, origin: string): ThrownText => {
   };
 };
 
-const messageOf = (text: string): string => cut(text.replace(AN_ADDRESS, "$1"), ERROR_REPORT_CAPS.mostMessageCharacters);
+const A_FIREFOX_INSTALLS_ADDRESS = new RegExp(`\\b${THE_FIREFOX_EXTENSIONS_SCHEME}[^\\s"'\`]*`, "gu");
+
+const messageOf = (text: string): string =>
+  cut(text.replace(AN_ADDRESS, "$1").replace(A_FIREFOX_INSTALLS_ADDRESS, THE_FIREFOX_EXTENSIONS_SCHEME), ERROR_REPORT_CAPS.mostMessageCharacters);
 
 const ownFramesOf = (stack: string, origin: string): readonly string[] =>
   stack

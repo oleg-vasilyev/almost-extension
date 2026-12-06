@@ -91,6 +91,12 @@ describe("thrownTextOf", () => {
       expect(thrownTextOf(error, THE_SITE).message).toBe("Jumped to https://bare-hash.example.test and stopped");
     });
 
+    it("cuts an address inside a Firefox install to its scheme, since the id after it is that one player's", () => {
+      const error = anErrorWith("Could not load moz-extension://3f2b9c4e-8d1a-4f6b-9e2c-7a5d0b1c4e8f/background.js at start");
+
+      expect(thrownTextOf(error, THE_SITE).message).toBe("Could not load moz-extension:// at start");
+    });
+
     it("cuts every address in the message, not the first alone", () => {
       const error = anErrorWith(
         "From https://one.example.test/first/SECRETONE?a=1 to https://two.example.test/second/SECRETTWO#b and http://three.example.test/third/SECRETTHREE",

@@ -8,10 +8,10 @@ or be made to act for a page other than almost.trade, please write to
 than opening a public issue.
 
 Say what you found, the extension's version, and the steps that show it. You will get an
-answer within a month, and a fix ships as a new release here, then in the Chrome Web Store
-once Google's review passes.
+answer within a month, and a fix ships as a new release here, then in each store once its
+review passes: Google's for the Chrome Web Store, Mozilla's for Firefox Add-ons.
 
 ## Supported versions
 
-Only the latest version, the one the Chrome Web Store serves, gets fixes. Chrome updates
-the extension on its own.
+Only the latest version, the one the stores serve, gets fixes. Chrome and Firefox update
+the extension on their own.

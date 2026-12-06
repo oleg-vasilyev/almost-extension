@@ -13,8 +13,14 @@ const A_POST_NO_PAGE_READS: RequestInit = {
 
 const nothingLeftToTell = (): null => null;
 
-export const postReport = (report: ErrorReport, fetcher: typeof fetch): void => {
+export const postReport = (report: ErrorReport, fetcher: typeof fetch, allowed: () => Promise<boolean>): void => {
+  void allowed()
+    .then(async (isAllowed) => (isAllowed ? postTheBatch(report, fetcher) : null))
+    .catch(nothingLeftToTell);
+};
+
+const postTheBatch = async (report: ErrorReport, fetcher: typeof fetch): Promise<Response> => {
   const batch: ErrorReportBatch = { reports: [report] };
 
-  void fetcher(THE_RECEIVERS_ADDRESS, { ...A_POST_NO_PAGE_READS, body: JSON.stringify(batch) }).catch(nothingLeftToTell);
+  return fetcher(THE_RECEIVERS_ADDRESS, { ...A_POST_NO_PAGE_READS, body: JSON.stringify(batch) });
 };

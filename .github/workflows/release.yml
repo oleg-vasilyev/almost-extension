@@ -1,6 +1,7 @@
-# Builds the store's zip from the tag that was pushed, and publishes it as that tag's release
-# with its SHA-256 and a build attestation, so anyone can check that the Chrome Web Store got
-# what this repository holds. The zip attached here is the one uploaded to the store.
+# Builds both stores' zips from the tag that was pushed, and publishes them as that tag's release
+# with the tag's source, their SHA-256 and a build attestation, so anyone can check that the
+# Chrome Web Store and Firefox Add-ons got what this repository holds. The zips attached here are
+# the ones uploaded, and the source zip is the one Mozilla's reviewers rebuild the Firefox zip from.
 # The build installs packages and runs their code, so it holds a token that can only read;
 # the job that can write the release and sign the attestation installs and runs nothing.
 name: Release
@@ -19,15 +20,15 @@ jobs:
     env:
       TAG: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: "24.15.0"
           cache: npm
       - run: npm ci
-      # The tag names the version the store shows, so it must be the one the manifest takes.
+      # The tag names the version the stores show, so it must be the one the manifest takes.
       - name: Refuse a tag that is not the extension's version
         run: |
           VERSION="$(node -p "require('./src/extension/package.json').version")"
@@ -37,14 +38,19 @@ jobs:
           fi
       - run: npm test
       - run: npm run zip
-      - name: Hash the zip
+      - run: npm run zip:firefox
+      - name: Zip the tag's source
+        run: git archive --format=zip --output "reports/extension/almost-${TAG#v}-source.zip" HEAD
+      - name: Hash the zips
         working-directory: reports/extension
-        run: sha256sum almost-*-chrome-store.zip | tee SHA256SUMS
-      - uses: actions/upload-artifact@v4
+        run: sha256sum almost-*-chrome-store.zip almost-*-firefox-store.zip almost-*-source.zip | tee SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release
           path: |
             reports/extension/almost-*-chrome-store.zip
+            reports/extension/almost-*-firefox-store.zip
+            reports/extension/almost-*-source.zip
             reports/extension/SHA256SUMS
           if-no-files-found: error
 
@@ -57,19 +63,21 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: release
           path: release
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
-          subject-path: release/almost-*-chrome-store.zip
+          subject-path: |
+            release/almost-*-chrome-store.zip
+            release/almost-*-firefox-store.zip
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" release/almost-*-chrome-store.zip release/SHA256SUMS \
+          gh release create "$TAG" release/almost-*-chrome-store.zip release/almost-*-firefox-store.zip release/almost-*-source.zip release/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" \
             --title "Almost ${TAG#v}" \
-            --notes "The zip the Chrome Web Store got for version ${TAG#v}, built from this tag by this repository's workflow. Its SHA-256 is in SHA256SUMS: build the zip yourself with \`npm ci && npm run zip\` on this tag, with Node.js 24.15.0, and compare."
+            --notes "The zips the Chrome Web Store and Firefox Add-ons got for version ${TAG#v}, built from this tag by this repository's workflow, and the tag's source. Their SHA-256 are in SHA256SUMS: build the zips yourself with \`npm ci && npm run zip && npm run zip:firefox\` on this tag, with Node.js 24.15.0, and compare."

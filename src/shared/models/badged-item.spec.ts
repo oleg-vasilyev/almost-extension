@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { BADGED_ITEM_KINDS, BADGED_SLOTS } from "./badged-item.ts";
+
+
+describe("BADGED_ITEM_KINDS", () => {
+  it("names the two places a badged item stands: a gear slot, or a jewel known by its label", () => {
+    expect(BADGED_ITEM_KINDS).toEqual({ slot: "slot", jewel: "jewel" });
+  });
+});
+
+describe("BADGED_SLOTS", () => {
+  it("spells each slot as Path of Building's build code names it", () => {
+    expect(Object.values(BADGED_SLOTS)).toEqual([
+      "Weapon 1",
+      "Weapon 2",
+      "Weapon 1 Swap",
+      "Weapon 2 Swap",
+      "Helmet",
+      "Body Armour",
+      "Gloves",
+      "Boots",
+      "Amulet",
+      "Ring 1",
+      "Ring 2",
+      "Ring 3",
+      "Belt",
+      "Flask 1",
+      "Flask 2",
+      "Charm 1",
+      "Charm 2",
+      "Charm 3",
+    ]);
+  });
+});

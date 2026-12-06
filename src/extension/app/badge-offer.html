@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="manifest.exclude" content="['firefox']" />
+    <style>
+      @font-face {
+        font-family: "Body Inter";
+        font-style: normal;
+        font-display: block;
+        font-weight: 400;
+        src: url("/fonts/inter-latin-400-normal.woff2") format("woff2");
+        size-adjust: 92%;
+        ascent-override: 117.29%;
+        descent-override: 27.28%;
+        line-gap-override: 0%;
+      }
+
+      html {
+        height: 100%;
+        color-scheme: dark;
+        background: transparent;
+      }
+
+      body {
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        height: 100%;
+        margin: 0;
+        padding: 3px;
+        overflow: hidden;
+        background: transparent;
+        font: 400 13px/1 "Body Inter", "Segoe UI", sans-serif;
+        white-space: nowrap;
+      }
+
+      p {
+        margin: 0;
+        color: #8c877c;
+        line-height: 1.45;
+      }
+
+      div {
+        display: flex;
+        gap: 8px;
+      }
+
+      button {
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 26px;
+        margin: 0;
+        padding: 0 10px 0 5px;
+        border: 1px solid #6a5f48;
+        border-radius: 3px;
+        background: #15130f;
+        color: #efe6d0;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      button:hover {
+        border-color: #c9a24a;
+      }
+
+      button:focus-visible {
+        outline: 2px solid #c9a24a;
+        outline-offset: 1px;
+      }
+
+      img {
+        flex: none;
+        width: 16px;
+        height: 16px;
+      }
+    </style>
+    <script type="module" src="./badge-offer/badge-offer-page.ts"></script>
+  </head>
+  <body></body>
+</html>
