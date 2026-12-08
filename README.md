@@ -80,8 +80,8 @@ trades or lists anything for you.
 - **The trade site's answers stay in your browser.** Every answer from pathofexile.com goes
   to the almost.trade tab and nowhere else, and reaches us only if you attach it to a problem
   report. [The Privacy page](https://almost.trade/privacy) says what the site does with them.
-- **It stores nothing.** Each answer is forgotten once it is handed over, and there are no
-  settings to keep.
+- **It stores nothing.** Each answer is forgotten once it is handed over. Which sites show the
+  badge is kept by your browser, as a permission, never by the extension.
 - **It sends Almost's server only error reports.** When the extension's code breaks, a guide has
   a trade link it cannot badge or none at all, or a poe.ninja character's page is left with no item badged, it
   sends a short report. It never adds your login, the page's address or the item. In Firefox it
@@ -98,19 +98,20 @@ The sections below show the code behind each one.
 ### What it can reach
 
 The extension holds two host permissions and runs on a third site. In Chrome it asks for two
-more, mobalytics.gg and poe.ninja, each only when you turn the Almost badge on for it; Firefox
-asks you to allow both when you add the extension.
+more, mobalytics.gg and poe.ninja, each only when you turn the Almost badge on for it, and gives
+each back when you turn it off; Firefox asks you to allow both when you add the extension.
 
 | Where | Why |
 | --- | --- |
 | `https://www.pathofexile.com/*` | Runs trade searches for the Almost site, with the login your browser already has. |
 | `https://web.poecdn.com/*` | Reads the game's public currency exchange rates. |
-| `https://almost.trade/*` | Carries messages between the Almost page and the extension, receives the extension's error reports, and, in Chrome, shows the extension's own "Turn it on for" row. |
+| `https://almost.trade/*` | Carries messages between the Almost page and the extension, receives the extension's error reports, and, in Chrome, shows the extension's own toggles that turn the badge on and off for mobalytics.gg and poe.ninja. |
 | `https://mobalytics.gg/*` | Adds the Almost badge to the items with a trade link on build guides, and puts the guide's Path of Building code, when it shows one, in the badge's link. In Chrome it is optional, asked in Chrome's own dialog when you turn the badge on at almost.trade. |
 | `https://poe.ninja/*` | Adds the Almost badge to each item on a character's page, and puts the character's Path of Building code in the badge's link. In Chrome it is optional, asked in the same way. |
 
 Its one other permission in Chrome is `scripting`, which Chrome shows no warning for: with it the
-extension runs the badge's script on mobalytics.gg or poe.ninja only while that site is allowed. The
+extension registers the badge's script for mobalytics.gg and poe.ninja, and the browser starts it on a
+page of that site only while the site is allowed; a page already open keeps the badge until it is reloaded. The
 Firefox build also asks, as an option, to collect technical and interaction data, which its error reports
 wait for. It asks for no `cookies`, `tabs`, `storage`, `webRequest` or `history`. Clicking its toolbar
 button opens almost.trade in a new tab, which needs no permission. You can check this in [`src/extension/wxt.config.ts`](src/extension/wxt.config.ts)
@@ -201,8 +202,8 @@ be gone at the next one.
 
 ## Support Almost
 
-Almost is free for every player, and kept going by patrons on
-[Patreon](https://www.patreon.com/AlmostTrade), from $3 a month.
+Every player uses Almost for free; patrons on
+[Patreon](https://www.patreon.com/AlmostTrade) keep it going, from $3 a month.
 
 ## Credits
 
@@ -211,7 +212,7 @@ have made Almost without. [almost.trade/credits](https://almost.trade/credits) s
 
 **The game.** [Path of Exile 2](https://pathofexile2.com) by
 [Grinding Gear Games](https://www.grindinggear.com) is the game we keep coming back to, and the
-reason Almost exists. The names, modifiers and pictures of every item are theirs.
+reason we made Almost. The names, modifiers and pictures of every item are theirs.
 
 **Game data**
 

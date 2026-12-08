@@ -1,5 +1,13 @@
 import type { BadgeHostKey } from "./badge-hosts.ts";
+import type { BadgeToggleState } from "./badge-toggle-states.ts";
 
+
+export interface BadgeOutcomesCopy {
+  readonly requesting: (hostName: string) => string;
+  readonly turnedOn: (hostName: string) => string;
+  readonly stayedOff: (hostName: string) => string;
+  readonly turnedOff: (hostName: string) => string;
+}
 
 export interface ExtensionCopy {
   readonly name: string;
@@ -7,9 +15,11 @@ export interface ExtensionCopy {
   readonly openInAlmost: string;
   readonly badgeWordAfterItsA: string;
   readonly badgeTooltip: string;
-  readonly badgeOfferAsk: string;
   readonly badgeHostNames: Readonly<Record<BadgeHostKey, string>>;
-  readonly badgeOfferChip: (hostName: string) => string;
+  readonly badgeToggleName: (hostName: string) => string;
+  readonly badgeToggleStateWords: Readonly<Record<BadgeToggleState, string>>;
+  readonly badgeReloadLine: (hostName: string) => string;
+  readonly badgeOutcomes: BadgeOutcomesCopy;
 }
 
 export const ENGLISH_EXTENSION_COPY = {
@@ -18,7 +28,14 @@ export const ENGLISH_EXTENSION_COPY = {
   openInAlmost: "Open in Almost to see items like this one for sale, closest or strongest for the build first, cheapest last",
   badgeWordAfterItsA: "lmost",
   badgeTooltip: "Find on Almost",
-  badgeOfferAsk: "Turn it on for",
   badgeHostNames: { mobalytics: "mobalytics.gg", poeNinja: "poe.ninja" },
-  badgeOfferChip: (hostName) => `Turn the Almost badge on for ${hostName}`,
+  badgeToggleName: (hostName) => `Almost badge for ${hostName}`,
+  badgeToggleStateWords: { on: "On", off: "Off", requesting: "Asking" },
+  badgeReloadLine: (hostName) => `Reload any ${hostName} page already open to see the change.`,
+  badgeOutcomes: {
+    requesting: (hostName) => `To turn the badge on for ${hostName}, choose Allow in the browser's dialog.`,
+    turnedOn: (hostName) => `The badge is on for ${hostName}. Pages already open there show it once reloaded.`,
+    stayedOff: (hostName) => `The badge stays off for ${hostName}.`,
+    turnedOff: (hostName) => `The badge is off for ${hostName}. Pages already open there keep it until reloaded.`,
+  },
 } as const satisfies ExtensionCopy;
