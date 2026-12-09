@@ -6,12 +6,13 @@
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/almost/aihelhijhgmcaddmcnioinemckpdkgpf"><img src="https://img.shields.io/chrome-web-store/v/aihelhijhgmcaddmcnioinemckpdkgpf?label=Chrome%20Web%20Store&color=c9a24a" alt="The version in the Chrome Web Store"></a>
+  <a href="https://addons.mozilla.org/firefox/addon/almost/"><img src="https://img.shields.io/amo/v/almost?label=Firefox%20Add-ons&color=c9a24a" alt="The version on Firefox Add-ons"></a>
   <a href="../../actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/oleg-vasilyev/almost-extension/release.yml?label=store%20build" alt="The workflow that builds the stores' zips"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-c9a24a" alt="MIT licence"></a>
 </p>
 
 <p align="center">
-  <a href="https://chromewebstore.google.com/detail/almost/aihelhijhgmcaddmcnioinemckpdkgpf"><b>Install free</b></a>
+  <b>Install free:</b> <a href="https://chromewebstore.google.com/detail/almost/aihelhijhgmcaddmcnioinemckpdkgpf">Chrome</a> or <a href="https://addons.mozilla.org/firefox/addon/almost/">Firefox</a>
   &nbsp;·&nbsp;
   <a href="https://almost.trade">almost.trade</a>
   &nbsp;·&nbsp;
@@ -26,9 +27,8 @@
   <a href="https://www.youtube.com/watch?v=-2Vx-8boSeE"><img src="https://img.youtube.com/vi/-2Vx-8boSeE/maxresdefault.jpg" width="820" alt="Watch Almost in 50 seconds: one click on the badge finds an item nearly as strong as the guide's, for far less"></a>
 </p>
 
-This repository holds every line of the browser extension the Chrome Web Store lists as
-*Almost: PoE2 Trade Tool*, and of its Firefox build, so you can check what it does before you
-install it.
+This repository holds every line of the browser extension the Chrome Web Store and Firefox Add-ons
+list as *Almost: PoE2 Trade Tool*, so you can check what it does before you install it.
 
 ## Contents
 
@@ -159,7 +159,8 @@ No page asks for **an error report**: the extension sends one itself, as
 ### Check that the stores got this code
 
 Each release of the extension is a tag here, `v<version>`, and the version is the one the
-stores show. The tag's [release](../../releases) carries the zip each store got, built by this
+Chrome Web Store shows; Firefox Add-ons takes a version only when it changes something in Firefox, so it
+may show an earlier one. The tag's [release](../../releases) carries each store's zip, built by this
 repository's own workflow from that tag, with its SHA-256 and a
 [build attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations).
 It also carries the tag's source as a zip, which Mozilla's reviewers build the Firefox zip from.
