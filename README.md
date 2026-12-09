@@ -22,6 +22,10 @@
   <a href="https://www.patreon.com/AlmostTrade">Support on Patreon</a>
 </p>
 
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=vj2IiIEDOjM"><img src="https://img.youtube.com/vi/vj2IiIEDOjM/maxresdefault.jpg" width="820" alt="Watch Almost in 50 seconds: one click on the badge finds an item nearly as strong as the guide's, for far less"></a>
+</p>
+
 This repository holds every line of the browser extension the Chrome Web Store lists as
 *Almost: PoE2 Trade Tool*, and of its Firefox build, so you can check what it does before you
 install it.
