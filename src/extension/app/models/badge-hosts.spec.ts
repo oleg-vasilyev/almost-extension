@@ -5,7 +5,7 @@ import { BADGE_HOSTS } from "./badge-hosts.ts";
 const WITHOUT_THE_STAR = /\*$/u;
 
 describe("BADGE_HOSTS", () => {
-  it("names mobalytics and poe.ninja, asks for each one's origin and registers the badge's script for the guides' and the builds' pages, the script's file as the build writes it", () => {
+  it("names mobalytics and poe.ninja, asks for each one's origin and registers the badge's script for the guides' pages and for the characters' and the shared builds' pages, the script's file as the build writes it", () => {
     expect(BADGE_HOSTS).toEqual([
       {
         key: "mobalytics",
@@ -22,7 +22,7 @@ describe("BADGE_HOSTS", () => {
         origins: ["https://poe.ninja/*"],
         script: {
           id: "poe-ninja",
-          matches: ["https://poe.ninja/poe2/builds/*"],
+          matches: ["https://poe.ninja/poe2/builds/*", "https://poe.ninja/poe2/pob/*"],
           js: ["content-scripts/poe-ninja.js"],
           runAt: "document_idle",
         },

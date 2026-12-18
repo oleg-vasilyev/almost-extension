@@ -5,13 +5,14 @@ import type { FoundItem, ItemReading, ItemsFound } from "../almost-badges/models
 import type { PageWindow } from "../almost-badges/models/page-window.ts";
 import { A_CHARACTERS_ADDRESS } from "./models/character-address.ts";
 import {
-  CHARACTER_PAGE_CLASSES,
-  CHARACTER_PAGE_SELECTORS,
-  CHARACTER_PAGE_TEXTS,
   GRID_AREA_IN_A_STYLE_ATTRIBUTE,
+  PAGE_CLASSES,
+  PAGE_SELECTORS,
+  PAGE_TEXTS,
   WEAPON_TAB_AREA_BY_WEAPON_AREA,
-} from "./models/character-page-selectors.ts";
-import { GEAR_SLOTS_BY_AREA, SLOTS_IN_ORDER_BY_FLASK_AREA, SWAP_SLOTS_BY_AREA } from "./models/slots-by-area.ts";
+} from "./models/page-markup.ts";
+import { A_SHARED_BUILDS_ADDRESS } from "./models/shared-build-address.ts";
+import { COIN_SLOTS_IN_ORDER, GEAR_SLOTS_BY_AREA, SLOTS_IN_ORDER_BY_FLASK_AREA, SWAP_SLOTS_BY_AREA } from "./models/slots-by-area.ts";
 
 
 interface TileRead {
@@ -21,7 +22,7 @@ interface TileRead {
 }
 
 export const POE_NINJA_ITEM_READING: ItemReading = {
-  itemsIn: (view, site) => itemsOnACharacterPage(view, site),
+  itemsIn: (view, site) => itemsOnAPage(view, site),
   itemPages: A_CHARACTERS_ADDRESS,
   noItemSuspicion: BADGE_SUSPICIONS.noItemSeen,
 };
@@ -34,31 +35,33 @@ const NO_LABEL = "";
 
 const NO_AREA = "";
 
-const itemsOnACharacterPage = (view: PageWindow, site: string): ItemsFound => {
+const itemsOnAPage = (view: PageWindow, site: string): ItemsFound => {
   const page = view.document;
   const code = codeOn(page);
 
-  if (!A_CHARACTERS_ADDRESS.test(view.location.pathname) || code === NO_CODE) {
+  if (!holdsItems(view.location.pathname) || code === NO_CODE) {
     return NOTHING_FOUND;
   }
 
-  const tiles = [...equipmentTilesOn(page), ...jewelTilesOn(page)];
+  const tiles = [...equipmentTilesOn(page), ...coinTilesOn(page), ...jewelTilesOn(page)];
   const items = tiles.flatMap((read) => foundItemOf(read, page, site, code));
 
   return { seen: items.length, items, suspicions: [] };
 };
 
-const codeOn = (page: Document): string => page.querySelector<HTMLInputElement>(CHARACTER_PAGE_SELECTORS.code)?.value ?? NO_CODE;
+const holdsItems = (pathname: string): boolean => A_CHARACTERS_ADDRESS.test(pathname) || A_SHARED_BUILDS_ADDRESS.test(pathname);
+
+const codeOn = (page: Document): string => page.querySelector<HTMLInputElement>(PAGE_SELECTORS.code)?.value ?? NO_CODE;
 
 const equipmentTilesOn = (page: Document): TileRead[] => {
-  const equipment = page.querySelector<HTMLElement>(CHARACTER_PAGE_SELECTORS.equipment);
+  const equipment = page.querySelector<HTMLElement>(PAGE_SELECTORS.equipment);
 
   return equipment === null ? [] : [...gearTilesIn(equipment), ...flaskAndCharmTilesIn(equipment)];
 };
 
 const gearTilesIn = (equipment: HTMLElement): TileRead[] =>
   childrenOf(equipment)
-    .filter((child) => child.classList.contains(CHARACTER_PAGE_CLASSES.tile))
+    .filter((child) => child.classList.contains(PAGE_CLASSES.tile))
     .map((tile) => slotTileRead(tile, gearSlotOf(areaOf(tile), swapIsShownFor(areaOf(tile), equipment))))
     .filter((read) => read.item !== null);
 
@@ -77,11 +80,11 @@ const swapIsShownFor = (area: string, equipment: HTMLElement): boolean => {
 const tabTwoIsShownIn = (equipment: HTMLElement, tabsArea: string): boolean => {
   const tabs = childrenOf(equipment).find((child) => areaOf(child) === tabsArea) ?? null;
   const tabTwo =
-    [...(tabs?.querySelectorAll<HTMLElement>(CHARACTER_PAGE_SELECTORS.weaponTabs) ?? [])].find(
-      (tab) => textOf(tab) === CHARACTER_PAGE_TEXTS.weaponTabTwo,
+    [...(tabs?.querySelectorAll<HTMLElement>(PAGE_SELECTORS.weaponTabs) ?? [])].find(
+      (tab) => textOf(tab) === PAGE_TEXTS.weaponTabTwo,
     ) ?? null;
 
-  return tabTwo !== null && !tabTwo.classList.contains(CHARACTER_PAGE_CLASSES.dimmedTab);
+  return tabTwo !== null && !tabTwo.classList.contains(PAGE_CLASSES.dimmedTab);
 };
 
 const flaskAndCharmTilesIn = (equipment: HTMLElement): TileRead[] =>
@@ -97,22 +100,36 @@ const slotTileRead = (tile: HTMLElement, slot: string | null): TileRead => ({
   inTabOrder: true,
 });
 
-const jewelTilesOn = (page: Document): TileRead[] => {
-  const heading =
-    [...page.querySelectorAll(CHARACTER_PAGE_SELECTORS.jewelSectionHeading)].find(
-      (candidate) => textOf(candidate) === CHARACTER_PAGE_TEXTS.jewelSectionHeading,
-    ) ?? null;
-  const cards = heading?.parentElement?.querySelectorAll<HTMLElement>(CHARACTER_PAGE_SELECTORS.jewelCards) ?? [];
-
-  return [...cards].flatMap(jewelTileReadOf);
-};
+const jewelTilesOn = (page: Document): TileRead[] => cardsOfTheSection(page, PAGE_TEXTS.jewelSectionHeading).flatMap(jewelTileReadOf);
 
 const jewelTileReadOf = (card: HTMLElement): TileRead[] => {
   const parts = childrenOf(card);
   const [tile = null] = parts;
-  const label = parts.length > 1 ? textOf(parts[parts.length - 1] ?? null) : NO_LABEL;
+  const label = labelOf(parts);
 
   return tile === null ? [] : [{ tile, item: label === NO_LABEL ? null : { kind: BADGED_ITEM_KINDS.jewel, label }, inTabOrder: false }];
+};
+
+const coinTilesOn = (page: Document): TileRead[] =>
+  cardsOfTheSection(page, PAGE_TEXTS.coinSectionHeading).flatMap((card, index) => {
+    const slot = COIN_SLOTS_IN_ORDER[index] ?? null;
+
+    return labelledTileOf(card).flatMap((tile) => (slot === null ? [] : [{ tile, item: { kind: BADGED_ITEM_KINDS.slot, slot }, inTabOrder: false }]));
+  });
+
+const labelledTileOf = (card: HTMLElement): HTMLElement[] => {
+  const parts = childrenOf(card);
+  const [tile = null] = parts;
+
+  return tile === null || labelOf(parts) === NO_LABEL ? [] : [tile];
+};
+
+const labelOf = (parts: readonly HTMLElement[]): string => (parts.length > 1 ? textOf(parts[parts.length - 1] ?? null) : NO_LABEL);
+
+const cardsOfTheSection = (page: Document, headingText: string): HTMLElement[] => {
+  const heading = [...page.querySelectorAll(PAGE_SELECTORS.sectionHeading)].find((candidate) => textOf(candidate) === headingText) ?? null;
+
+  return [...(heading?.parentElement?.querySelectorAll<HTMLElement>(PAGE_SELECTORS.cardsOfASection) ?? [])];
 };
 
 const foundItemOf = ({ tile, item, inTabOrder }: TileRead, page: Document, site: string, codeWhenFound: string): FoundItem[] =>
@@ -133,9 +150,9 @@ const addressOf = (page: Document, site: string, item: BadgedItem, codeWhenFound
   return buildPageAddressFor(site, { code: codeNow === NO_CODE ? codeWhenFound : codeNow, item });
 };
 
-const childrenOf = (part: HTMLElement): HTMLElement[] => [...part.querySelectorAll<HTMLElement>(CHARACTER_PAGE_SELECTORS.childrenOfAPart)];
+const childrenOf = (part: HTMLElement): HTMLElement[] => [...part.querySelectorAll<HTMLElement>(PAGE_SELECTORS.childrenOfAPart)];
 
-const tilesOf = (part: HTMLElement): HTMLElement[] => [...part.querySelectorAll<HTMLElement>(CHARACTER_PAGE_SELECTORS.tilesOfAPart)];
+const tilesOf = (part: HTMLElement): HTMLElement[] => [...part.querySelectorAll<HTMLElement>(PAGE_SELECTORS.tilesOfAPart)];
 
 const areaOf = (part: Element): string => GRID_AREA_IN_A_STYLE_ATTRIBUTE.exec(part.getAttribute("style") ?? "")?.[1] ?? NO_AREA;
 

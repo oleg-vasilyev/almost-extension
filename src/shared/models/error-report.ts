@@ -20,6 +20,7 @@ export const ERROR_REPORT_PAGES = {
   other: "other",
   guide: "guide",
   character: "character",
+  sharedBuild: "shared-build",
   background: "background",
 } as const;
 

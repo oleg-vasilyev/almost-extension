@@ -24,6 +24,8 @@ describe("BADGED_SLOTS", () => {
       "Ring 2",
       "Ring 3",
       "Belt",
+      "Prospero's Coin 1",
+      "Prospero's Coin 2",
       "Flask 1",
       "Flask 2",
       "Charm 1",

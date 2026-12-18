@@ -1,19 +1,20 @@
-export const CHARACTER_PAGE_SELECTORS = {
+export const PAGE_SELECTORS = {
   code: 'input[aria-label="Import code for Path of Building"]',
   equipment: '[class*="_equipment_"]',
   childrenOfAPart: ":scope > *",
   tilesOfAPart: ":scope > .group",
   weaponTabs: "div",
-  jewelSectionHeading: "h3",
-  jewelCards: ".w-16",
+  sectionHeading: "h3",
+  cardsOfASection: ".w-16",
 } as const;
 
-export const CHARACTER_PAGE_TEXTS = {
+export const PAGE_TEXTS = {
   jewelSectionHeading: "Base Jewels",
+  coinSectionHeading: "Coins",
   weaponTabTwo: "II",
 } as const;
 
-export const CHARACTER_PAGE_CLASSES = {
+export const PAGE_CLASSES = {
   tile: "group",
   dimmedTab: "opacity-35",
 } as const;

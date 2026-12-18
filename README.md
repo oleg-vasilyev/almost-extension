@@ -101,9 +101,9 @@ The sections below show the code behind each one.
 
 ### What it can reach
 
-The extension holds two host permissions and runs on a third site. In Chrome it asks for two
-more, mobalytics.gg and poe.ninja, each only when you turn the Almost badge on for it, and gives
-each back when you turn it off; Firefox asks you to allow both when you add the extension.
+In Chrome the extension holds two host permissions and runs on a third site, and asks for two
+more, mobalytics.gg and poe.ninja, each only when you turn the Almost badge on for it, giving
+each back when you turn it off; Firefox asks for all four when you add the extension.
 
 | Where | Why |
 | --- | --- |
@@ -111,7 +111,7 @@ each back when you turn it off; Firefox asks you to allow both when you add the 
 | `https://web.poecdn.com/*` | Reads the game's public currency exchange rates. |
 | `https://almost.trade/*` | Carries messages between the Almost page and the extension, receives the extension's error reports, and, in Chrome, shows the extension's own toggles that turn the badge on and off for mobalytics.gg and poe.ninja. |
 | `https://mobalytics.gg/*` | Adds the Almost badge to the items with a trade link on build guides, and puts the guide's Path of Building code, when it shows one, in the badge's link. In Chrome it is optional, asked in Chrome's own dialog when you turn the badge on at almost.trade. |
-| `https://poe.ninja/*` | Adds the Almost badge to each item on a character's page, and puts the character's Path of Building code in the badge's link. In Chrome it is optional, asked in the same way. |
+| `https://poe.ninja/*` | Adds the Almost badge to each item on a character's page or a shared build's page, and puts the page's Path of Building code in the badge's link. In Chrome it is optional, asked in the same way. |
 
 Its one other permission in Chrome is `scripting`, which Chrome shows no warning for: with it the
 extension registers the badge's script for mobalytics.gg and poe.ninja, and the browser starts it on a
@@ -121,8 +121,9 @@ wait for. It asks for no `cookies`, `tabs`, `storage`, `webRequest` or `history`
 button opens almost.trade in a new tab, which needs no permission. You can check this in [`src/extension/wxt.config.ts`](src/extension/wxt.config.ts)
 and in the `manifest.json` your browser installed.
 
-**It sends Almost's server only its error reports.** When its code breaks, when a guide
-page has a trade link it cannot badge, or none at all, or when a poe.ninja character's page is left with no item badged, it posts a short report to almost.trade. A report holds the
+**It sends Almost's server only its error reports.** It posts a short report to almost.trade
+when its code breaks, when it cannot badge a guide's trade link or finds none in the guide, or
+when it badges no item on a poe.ninja character's page. A report holds the
 error's name, the first 200 characters of its message with any web address cut to the
 site's name, the files and lines of the extension's code it passed through, whether it
 came from a guide page, poe.ninja or the background, and the version; a badge report holds a

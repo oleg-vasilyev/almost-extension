@@ -25,3 +25,5 @@ export const SLOTS_IN_ORDER_BY_FLASK_AREA: ReadonlyMap<string, readonly BadgedSl
   ["ManaFlask", [BADGED_SLOTS.secondFlask]],
   ["Charms", [BADGED_SLOTS.firstCharm, BADGED_SLOTS.secondCharm, BADGED_SLOTS.thirdCharm]],
 ]);
+
+export const COIN_SLOTS_IN_ORDER: readonly BadgedSlot[] = [BADGED_SLOTS.firstCoin, BADGED_SLOTS.secondCoin];

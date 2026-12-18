@@ -13,5 +13,5 @@ review passes: Google's for the Chrome Web Store, Mozilla's for Firefox Add-ons.
 
 ## Supported versions
 
-Only the latest version, the one the stores serve, gets fixes. Chrome and Firefox update
+Only the latest version each store serves gets fixes. Chrome and Firefox update
 the extension on their own.

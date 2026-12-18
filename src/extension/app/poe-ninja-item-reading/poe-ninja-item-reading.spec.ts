@@ -1,11 +1,11 @@
 import { BuildPageAddressStub } from "@almost/shared/build-page-address/build-page-address.stub.ts";
-import { BADGED_ITEM_KINDS } from "@almost/shared/models/badged-item.ts";
+import { BADGED_ITEM_KINDS, BADGED_SLOTS } from "@almost/shared/models/badged-item.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FoundItem, ItemsFound } from "../almost-badges/models/item-reading.ts";
 import { BADGE_SUSPICIONS } from "../almost-badges/models/badge-suspicions.ts";
 import { A_CHARACTERS_ADDRESS } from "./models/character-address.ts";
-import { WEAPON_TAB_AREA_BY_WEAPON_AREA } from "./models/character-page-selectors.ts";
-import { GEAR_SLOTS_BY_AREA, SLOTS_IN_ORDER_BY_FLASK_AREA, SWAP_SLOTS_BY_AREA } from "./models/slots-by-area.ts";
+import { WEAPON_TAB_AREA_BY_WEAPON_AREA } from "./models/page-markup.ts";
+import { COIN_SLOTS_IN_ORDER, GEAR_SLOTS_BY_AREA, SLOTS_IN_ORDER_BY_FLASK_AREA, SWAP_SLOTS_BY_AREA } from "./models/slots-by-area.ts";
 
 
 const address = new BuildPageAddressStub();
@@ -29,11 +29,15 @@ const THE_ADDRESS = "https://a-site-only-this-spec-names.test/#an-address-the-st
 
 const A_CHARACTER = "/poe2/builds/a-league-only-this-spec-names/character/an-account/a-character";
 
+const A_SHARED_BUILD = "/poe2/pob/a1b2c";
+
 const A_START = `${window.location.pathname}${window.location.search}`;
 
 const THE_JEWEL_HEADING = "Base Jewels";
 
 const THE_VAAL_HEADING = "Vaal body parts";
+
+const THE_COIN_HEADING = "Coins";
 
 const NOTHING: ItemsFound = { seen: NEVER, items: [], suspicions: [] };
 
@@ -66,13 +70,13 @@ const flaskPart = (area: string, tiles: number): string => {
 
 const equipment = (...children: string[]): string => `<div class="_equipment_x1y2z">${children.join("")}</div>`;
 
-const jewelCard = (id: string, label: string | null): string => {
+const cardOfASection = (id: string, label: string | null): string => {
   const rest = label === null ? "" : `<i>a middle part</i><div>${label}</div>`;
 
   return `<div class="w-16"><div id="${id}"></div>${rest}</div>`;
 };
 
-const jewelSection = (heading: string, ...cards: string[]): string => `<div><h3>${heading}</h3>${cards.join("")}</div>`;
+const sectionOfCards = (heading: string, ...cards: string[]): string => `<div><h3>${heading}</h3>${cards.join("")}</div>`;
 
 const pageOf = (...parts: string[]): void => {
   document.body.innerHTML = parts.join("");
@@ -115,7 +119,7 @@ describe("POE_NINJA_ITEM_READING", () => {
   });
 
   describe("itemPages", () => {
-    it("is the characters' address, which the badge's page check reads", () => {
+    it("is the characters' address alone, which the badge's page check reads, so a shared build's page with no item raises nothing", () => {
       expect(POE_NINJA_ITEM_READING.itemPages).toBe(A_CHARACTERS_ADDRESS);
     });
   });
@@ -128,7 +132,7 @@ describe("POE_NINJA_ITEM_READING", () => {
 
   describe("itemsIn", () => {
     describe("where nothing is read", () => {
-      it.each(["/poe2/builds/a-league-only-this-spec-names", "/poe2/pob/a1b2c", "/poe2/builds/a-league/character/an-account"])(
+      it.each(["/poe2/builds/a-league-only-this-spec-names", "/poe2/pob", "/poe2/pob/a1b2c/an-extra-part", "/poe2/builds/a-league/character/an-account"])(
         "finds nothing on %s, though the page holds a code and a tile",
         (path) => {
           pageOf(codeInput(THE_CODE), equipment(gearTile("Helm")));
@@ -139,13 +143,13 @@ describe("POE_NINJA_ITEM_READING", () => {
       );
 
       it("finds nothing on a character's page with no code field", () => {
-        pageOf(equipment(gearTile("Helm")), jewelSection(THE_JEWEL_HEADING, jewelCard("jewel-1", "A Jewel")));
+        pageOf(equipment(gearTile("Helm")), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
 
         expect(find()).toEqual(NOTHING);
       });
 
       it("finds nothing on a character's page whose code field is empty", () => {
-        pageOf(codeInput(""), equipment(gearTile("Helm")), jewelSection(THE_JEWEL_HEADING, jewelCard("jewel-1", "A Jewel")));
+        pageOf(codeInput(""), equipment(gearTile("Helm")), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
 
         expect(find()).toEqual(NOTHING);
       });
@@ -202,7 +206,7 @@ describe("POE_NINJA_ITEM_READING", () => {
       });
 
       it("reads nothing from a page with no grid, and still reads its jewels", () => {
-        pageOf(codeInput(THE_CODE), gearTile("Helm"), jewelSection(THE_JEWEL_HEADING, jewelCard("jewel-1", "A Jewel")));
+        pageOf(codeInput(THE_CODE), gearTile("Helm"), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
 
         expect(keysOf(find())).toEqual([jewelKey("A Jewel")]);
       });
@@ -313,7 +317,7 @@ describe("POE_NINJA_ITEM_READING", () => {
       it("reads each card under Base Jewels from its tile and its label, out of the Tab order", () => {
         pageOf(
           codeInput(THE_CODE),
-          jewelSection(THE_JEWEL_HEADING, jewelCard("jewel-1", "From Nothing Diamond"), jewelCard("jewel-2", "Sol Eye Time-Lost Sapphire")),
+          sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "From Nothing Diamond"), cardOfASection("jewel-2", "Sol Eye Time-Lost Sapphire")),
         );
 
         const found = find();
@@ -324,25 +328,25 @@ describe("POE_NINJA_ITEM_READING", () => {
       });
 
       it("takes a card's label from its last child, whatever lies between", () => {
-        pageOf(codeInput(THE_CODE), jewelSection(THE_JEWEL_HEADING, jewelCard("jewel-1", "A Jewel")));
+        pageOf(codeInput(THE_CODE), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
 
         expect(keysOf(find())).toEqual([jewelKey("A Jewel")]);
       });
 
       it("skips a card with no label", () => {
-        pageOf(codeInput(THE_CODE), jewelSection(THE_JEWEL_HEADING, jewelCard("jewel-1", null), jewelCard("jewel-2", "A Jewel")));
+        pageOf(codeInput(THE_CODE), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", null), cardOfASection("jewel-2", "A Jewel")));
 
         expect(tilesOf(find())).toEqual(["jewel-2"]);
       });
 
       it("skips a card whose label is only whitespace", () => {
-        pageOf(codeInput(THE_CODE), jewelSection(THE_JEWEL_HEADING, jewelCard("jewel-1", " \n  "), jewelCard("jewel-2", "A Jewel")));
+        pageOf(codeInput(THE_CODE), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", " \n  "), cardOfASection("jewel-2", "A Jewel")));
 
         expect(tilesOf(find())).toEqual(["jewel-2"]);
       });
 
       it("collapses the whitespace of a label into single spaces", () => {
-        pageOf(codeInput(THE_CODE), jewelSection(THE_JEWEL_HEADING, jewelCard("jewel-1", "\n  Sol Eye \n   Time-Lost   Sapphire  ")));
+        pageOf(codeInput(THE_CODE), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "\n  Sol Eye \n   Time-Lost   Sapphire  ")));
 
         expect(keysOf(find())).toEqual([jewelKey("Sol Eye Time-Lost Sapphire")]);
       });
@@ -350,8 +354,8 @@ describe("POE_NINJA_ITEM_READING", () => {
       it("finds the heading by its text, with its whitespace collapsed, though another h3 comes first", () => {
         pageOf(
           codeInput(THE_CODE),
-          jewelSection(THE_VAAL_HEADING, jewelCard("vaal-1", "A Vaal Part")),
-          jewelSection("\n  Base   Jewels ", jewelCard("jewel-1", "A Jewel")),
+          sectionOfCards(THE_VAAL_HEADING, cardOfASection("vaal-1", "A Vaal Part")),
+          sectionOfCards("\n  Base   Jewels ", cardOfASection("jewel-1", "A Jewel")),
         );
 
         expect(tilesOf(find())).toEqual(["jewel-1"]);
@@ -360,32 +364,68 @@ describe("POE_NINJA_ITEM_READING", () => {
       it("does not read the cards of the Vaal body parts, which come after", () => {
         pageOf(
           codeInput(THE_CODE),
-          jewelSection(THE_JEWEL_HEADING, jewelCard("jewel-1", "A Jewel")),
-          jewelSection(THE_VAAL_HEADING, jewelCard("vaal-1", "A Vaal Part")),
+          sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")),
+          sectionOfCards(THE_VAAL_HEADING, cardOfASection("vaal-1", "A Vaal Part")),
         );
 
         expect(tilesOf(find())).toEqual(["jewel-1"]);
       });
 
       it("reads no jewel from a page with no Base Jewels heading", () => {
-        pageOf(codeInput(THE_CODE), jewelSection(THE_VAAL_HEADING, jewelCard("vaal-1", "A Vaal Part")));
+        pageOf(codeInput(THE_CODE), sectionOfCards(THE_VAAL_HEADING, cardOfASection("vaal-1", "A Vaal Part")));
 
         expect(find()).toEqual(NOTHING);
       });
     });
 
+    describe("the coins", () => {
+      it("reads each card under Coins as the coin slot of its place, out of the Tab order", () => {
+        pageOf(codeInput(THE_CODE), sectionOfCards(THE_COIN_HEADING, cardOfASection("coin-1", "Slink Away"), cardOfASection("coin-2", "Shademaster")));
+
+        const found = find();
+
+        expect(keysOf(found)).toEqual([slotKey(BADGED_SLOTS.firstCoin), slotKey(BADGED_SLOTS.secondCoin)]);
+        expect(tilesOf(found)).toEqual(["coin-1", "coin-2"]);
+        expect(found.items.some((item) => item.inTabOrder)).toBe(false);
+      });
+
+      it("skips a card with no label, the next card keeping the slot of its own place", () => {
+        pageOf(codeInput(THE_CODE), sectionOfCards(THE_COIN_HEADING, cardOfASection("coin-1", null), cardOfASection("coin-2", "Shademaster")));
+
+        const found = find();
+
+        expect(keysOf(found)).toEqual([slotKey(BADGED_SLOTS.secondCoin)]);
+        expect(tilesOf(found)).toEqual(["coin-2"]);
+      });
+
+      it("skips a card past the coin slots", () => {
+        const oneTooMany = Array.from({ length: COIN_SLOTS_IN_ORDER.length + ONCE }, (_, index) => cardOfASection(`coin-${index}`, "A Coin"));
+
+        pageOf(codeInput(THE_CODE), sectionOfCards(THE_COIN_HEADING, ...oneTooMany));
+
+        expect(find().items).toHaveLength(COIN_SLOTS_IN_ORDER.length);
+      });
+
+      it("reads no coin as a jewel, nor a jewel as a coin", () => {
+        pageOf(codeInput(THE_CODE), sectionOfCards(THE_COIN_HEADING, cardOfASection("coin-1", "Slink Away")), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
+
+        expect(keysOf(find())).toEqual([slotKey(BADGED_SLOTS.firstCoin), jewelKey("A Jewel")]);
+      });
+    });
+
     describe("the whole page", () => {
-      it("lists the gear first, then the flasks and charms, then the jewels", () => {
+      it("lists the gear first, then the flasks and charms, then the coins, then the jewels", () => {
         pageOf(
           codeInput(THE_CODE),
           equipment(flaskPart("LifeFlask", ONCE), gearTile("Helm"), ...bothTabs("I"), gearTile("Boots")),
-          jewelSection(THE_JEWEL_HEADING, jewelCard("jewel-1", "A Jewel")),
-          jewelSection(THE_VAAL_HEADING, jewelCard("vaal-1", "A Vaal Part")),
+          sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")),
+          sectionOfCards(THE_COIN_HEADING, cardOfASection("coin-1", "A Coin")),
+          sectionOfCards(THE_VAAL_HEADING, cardOfASection("vaal-1", "A Vaal Part")),
         );
 
         const found = find();
 
-        expect(tilesOf(found)).toEqual(["tile-Helm", "tile-Boots", "tile-LifeFlask-0", "jewel-1"]);
+        expect(tilesOf(found)).toEqual(["tile-Helm", "tile-Boots", "tile-LifeFlask-0", "coin-1", "jewel-1"]);
         expect(found.suspicions).toEqual([]);
       });
 
@@ -398,7 +438,7 @@ describe("POE_NINJA_ITEM_READING", () => {
             emptyFrame("Boots"),
             flaskPart("Charms", (SLOTS_IN_ORDER_BY_FLASK_AREA.get("Charms")?.length ?? NEVER) + ONCE),
           ),
-          jewelSection(THE_JEWEL_HEADING, jewelCard("jewel-1", "A Jewel"), jewelCard("jewel-2", null)),
+          sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel"), cardOfASection("jewel-2", null)),
         );
 
         const found = find();
@@ -408,9 +448,16 @@ describe("POE_NINJA_ITEM_READING", () => {
       });
 
       it("sees no item on a page whose tiles all go unread", () => {
-        pageOf(codeInput(THE_CODE), equipment(gearTile("AnAreaOnlyThisSpecNames")), jewelSection(THE_JEWEL_HEADING, jewelCard("jewel-1", null)));
+        pageOf(codeInput(THE_CODE), equipment(gearTile("AnAreaOnlyThisSpecNames")), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", null)));
 
         expect(find().seen).toBe(NEVER);
+      });
+
+      it.each([A_SHARED_BUILD, `${A_SHARED_BUILD}/`])("reads a shared build's page at %s as it reads a character's", (path) => {
+        pageOf(codeInput(THE_CODE), equipment(gearTile("Helm"), flaskPart("LifeFlask", ONCE)), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
+        goTo(path);
+
+        expect(keysOf(find())).toEqual([ownSlotOf("Helm"), slotKey(SLOTS_IN_ORDER_BY_FLASK_AREA.get("LifeFlask")?.[NEVER] ?? ""), jewelKey("A Jewel")]);
       });
     });
 
@@ -437,7 +484,7 @@ describe("POE_NINJA_ITEM_READING", () => {
       });
 
       it("hands a jewel's label as the item", () => {
-        pageOf(codeInput(THE_CODE), jewelSection(THE_JEWEL_HEADING, jewelCard("jewel-1", "A  Jewel  Label")));
+        pageOf(codeInput(THE_CODE), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A  Jewel  Label")));
 
         firstOf(find()).address();
 

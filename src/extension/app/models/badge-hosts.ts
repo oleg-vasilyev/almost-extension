@@ -29,7 +29,7 @@ export const BADGE_HOSTS = [
     origins: ["https://poe.ninja/*"],
     script: {
       id: "poe-ninja",
-      matches: ["https://poe.ninja/poe2/builds/*"],
+      matches: ["https://poe.ninja/poe2/builds/*", "https://poe.ninja/poe2/pob/*"],
       js: ["content-scripts/poe-ninja.js"],
       runAt: "document_idle",
     },

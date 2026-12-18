@@ -14,6 +14,8 @@ export const BADGED_SLOTS = {
   rightRing: "Ring 2",
   thirdRing: "Ring 3",
   belt: "Belt",
+  firstCoin: "Prospero's Coin 1",
+  secondCoin: "Prospero's Coin 2",
   firstFlask: "Flask 1",
   secondFlask: "Flask 2",
   firstCharm: "Charm 1",
