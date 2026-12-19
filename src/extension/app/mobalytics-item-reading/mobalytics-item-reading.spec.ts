@@ -45,6 +45,13 @@ const AN_OTHER_UNIQUES_QUERY = { type: "A Base Only The Other Unique Has", filte
 
 const A_SEARCH_ID = "https://www.pathofexile.com/trade2/search/poe2/Standard/Ab12Cd34";
 
+const A_PACKED_QUERY =
+  "H4sIAAAAAAAA_2yP0YqDMBBF_-U-B8HoLkl-ZRHJxlkJZBNJYqnI_HuxvljatxkOhzOzo1Rb1wKzIy3VpwiDQm7N9jcQWDx5gfnZUbeFYGDjBIE_HyrlE_gJBnRfgne-NocwSi27Xn3LLw2Bmw0rHYV_H2E6ZvHZUbptVS-1enNkyzzwcMme54yX_TI6W2lOeXv5yjpHpaS8NdnHGczM_BgA8aiUXv8AAAA";
+
+const A_PACKED_LINK = `https://pathofexile2.com/trade/search/poe2/Conquerors%20of%20Wraeclast/${A_PACKED_QUERY}`;
+
+const A_PACKED_LINK_ON_THE_OLDER_ADDRESS = `https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast/${A_PACKED_QUERY}`;
+
 const SEARCH_PATH = "https://www.pathofexile.com/trade2/search/poe2/Standard";
 
 const THE_START = `${window.location.pathname}${window.location.search}`;
@@ -148,6 +155,15 @@ describe("MOBALYTICS_ITEM_READING", () => {
           suspicions: [],
         });
         expect(found.items[NEVER]?.tile).toBe(tile);
+      });
+
+      it.each([
+        ["on the trade site's newer address, pathofexile2.com, as mobalytics writes it", A_PACKED_LINK],
+        ["on the trade site's older address", A_PACKED_LINK_ON_THE_OLDER_ADDRESS],
+      ])("gives the tile, the link and the tab order, for a link that packs its query into its path %s", (_case, href) => {
+        const tile = tileOf(href);
+
+        expect(readOn(tile)).toEqual({ seen: ONCE, items: [{ tile, key: href, address: expect.any(Function), inTabOrder: true }], suspicions: [] });
       });
 
       it("gives each item its own tile and its own link", () => {
@@ -287,7 +303,7 @@ describe("MOBALYTICS_ITEM_READING", () => {
       });
 
       it.each([
-        ["a search id", A_SEARCH_ID],
+        ["a search id that is no packed query", A_SEARCH_ID],
         ["an address that is no URL", "https://www.pathofexile.com/trade2/search/%"],
       ])("gives no item and raises nothing, for a link with %s and so no q", (_case, href) => {
         const found = readOn(tileOf(href));

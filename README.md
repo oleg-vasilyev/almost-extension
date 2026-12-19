@@ -76,12 +76,12 @@ trades or lists anything for you.
 ## Is it safe?
 
 <p align="center">
-  <img src="pictures/how-data-moves.png" width="860" alt="Inside your browser, the almost.trade tab and the extension pass searches and answers to each other, and the extension adds the badge to Mobalytics guides and poe.ninja characters. Outside the browser, the extension talks to pathofexile.com with your login, to web.poecdn.com without one, and sends almost.trade's server only short error reports.">
+  <img src="pictures/how-data-moves.png" width="860" alt="Inside your browser, the almost.trade tab and the extension pass searches and answers to each other, and the extension adds the badge to Mobalytics guides and poe.ninja characters. Outside the browser, the extension asks the trade site with your login, at pathofexile2.com and, for the list of leagues, at www.pathofexile.com. It reads web.poecdn.com with no login, and sends almost.trade's server only short error reports.">
 </p>
 
-- **It never reads your cookies.** Your browser adds your pathofexile.com login to the requests
+- **It never reads your cookies.** Your browser adds your trade site login to the requests
   itself, as it does when you search on the trade site. The extension cannot see that login.
-- **The trade site's answers stay in your browser.** Every answer from pathofexile.com goes
+- **The trade site's answers stay in your browser.** Every answer from the trade site goes
   to the almost.trade tab and nowhere else, and reaches us only if you attach it to a problem
   report. [The Privacy page](https://almost.trade/privacy) says what the site does with them.
 - **It stores nothing.** Each answer is forgotten once it is handed over. Which sites show the
@@ -101,13 +101,14 @@ The sections below show the code behind each one.
 
 ### What it can reach
 
-In Chrome the extension holds two host permissions and runs on a third site, and asks for two
+In Chrome the extension holds three host permissions and runs on a fourth site, and asks for two
 more, mobalytics.gg and poe.ninja, each only when you turn the Almost badge on for it, giving
-each back when you turn it off; Firefox asks for all four when you add the extension.
+each back when you turn it off; Firefox asks for all five when you add the extension.
 
 | Where | Why |
 | --- | --- |
-| `https://www.pathofexile.com/*` | Runs trade searches for the Almost site, with the login your browser already has. |
+| `https://pathofexile2.com/*` | Runs trade searches for the Almost site, with the login your browser already has. |
+| `https://www.pathofexile.com/*` | Reads the list of leagues at the trade site's older address, the only one that gives it to an extension. |
 | `https://web.poecdn.com/*` | Reads the game's public currency exchange rates. |
 | `https://almost.trade/*` | Carries messages between the Almost page and the extension, receives the extension's error reports, and, in Chrome, shows the extension's own toggles that turn the badge on and off for mobalytics.gg and poe.ninja. |
 | `https://mobalytics.gg/*` | Adds the Almost badge to the items with a trade link on build guides, and puts the guide's Path of Building code, when it shows one, in the badge's link. In Chrome it is optional, asked in Chrome's own dialog when you turn the badge on at almost.trade. |
@@ -135,18 +136,18 @@ extension sends no report until you allow it to collect technical and interactio
 ### The requests it can send
 
 The Almost page cannot hand the extension an address. It names one of the seven requests below,
-the extension builds the address itself
+the extension builds the address itself, at `https://pathofexile2.com` unless the row names another
 ([`trade2-call.ts`](src/extension/app/trade2-call/trade2-call.ts)), and anything else is refused.
 
 | Request | Method and address | Your login |
 | --- | --- | --- |
-| A search | `POST /api/trade2/search/poe2/<league>` | sent |
-| The listings of a search | `GET /api/trade2/fetch/<listings>?query=<search>&realm=poe2` | sent |
+| A search | `POST /api/trade/search/poe2/<league>` | sent |
+| The listings of a search | `GET /api/trade/fetch/<listings>?query=<search>&realm=poe2` | sent |
 | The same, with pseudo totals | the same address, with `pseudos[]=` | sent |
-| The trade site's list of currencies | `GET /api/trade2/data/static` | sent |
-| The leagues | `GET /api/trade2/data/leagues` | sent |
+| The trade site's list of currencies | `GET /api/trade/data/static` | sent |
+| The leagues | `GET https://www.pathofexile.com/api/trade2/data/leagues` | sent |
 | The currency exchange | `GET https://web.poecdn.com/api/currency-exchange/poe2/<hour>` | not sent |
-| Travel to a seller's hideout | `POST /api/trade2/whisper` | sent |
+| Travel to a seller's hideout | `POST /api/trade/whisper` | sent |
 
 **Travel to Hideout** is the one request that does something in the game. The almost.trade
 page asks for it only when you press it on a listing; the extension then hands the trade site

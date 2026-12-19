@@ -8,7 +8,13 @@ import { pathOfBuildingCodeIn } from "./path-of-building-code-reading/path-of-bu
 
 type LinkReading = Omit<ItemsFound, "seen">;
 
-const TRADE_LINKS = 'a[href^="https://www.pathofexile.com/trade2/search/"]';
+const TRADE_LINKS = ['a[href^="https://www.pathofexile.com/trade2/search/"]', 'a[href^="https://pathofexile2.com/trade/search/"]'].join(", ");
+
+const A_GZIPPED_QUERY = /^H4sI[\w-]+$/u;
+
+const A_PATH_SEPARATOR = "/";
+
+const THE_LAST = -1;
 
 const ITEM_POPUPS = "[data-tippy-root]";
 
@@ -51,14 +57,27 @@ const readLink = (link: HTMLAnchorElement, page: Document, view: PageWindow, sit
   const search = searchOf(href);
 
   if (search === null) {
-    return NOTHING_TO_BADGE;
+    return packsItsQueryIntoItsPath(href) ? itemOf(tile, page, site, href) : NOTHING_TO_BADGE;
   }
 
   if (queryIn(search) === null) {
     return { items: [], suspicions: [BADGE_SUSPICIONS.unreadableTradeLink] };
   }
 
-  return { items: [{ tile, key: href, address: () => addressOf(page, site, href), inTabOrder: true }], suspicions: [] };
+  return itemOf(tile, page, site, href);
+};
+
+const itemOf = (tile: HTMLElement, page: Document, site: string, href: string): LinkReading => ({
+  items: [{ tile, key: href, address: () => addressOf(page, site, href), inTabOrder: true }],
+  suspicions: [],
+});
+
+const packsItsQueryIntoItsPath = (href: string): boolean => {
+  try {
+    return A_GZIPPED_QUERY.test(new URL(href).pathname.split(A_PATH_SEPARATOR).at(THE_LAST) ?? "");
+  } catch {
+    return false;
+  }
 };
 
 const addressOf = (page: Document, site: string, tradeLink: string): string => {

@@ -38,15 +38,16 @@ const THE_GECKO_SETTINGS = {
 // Google for (PLAN.md §8, what players search for) — and its description, the
 // two lines of it a player reads — on Chrome's extensions page and in the store listing,
 // which the dashboard cannot edit — come from the extension's copy table, and the rest of the listing is
-// deploy/store-listing/store-listing.md. It asks for two hosts: trade2's, so the background
-// can search with the player's own session, and Grinding Gear Games' CDN, whose currency
+// deploy/store-listing/store-listing.md. It asks for three hosts: trade2's two, so the background
+// can search with the player's own session at pathofexile2.com and read the leagues at the older
+// www.pathofexile.com, which alone answers them to an extension, and Grinding Gear Games' CDN, whose currency
 // exchange sends no CORS header a page could read it by, and for the `scripting` permission,
 // which the background registers the badge's content scripts with. The badge hosts, mobalytics
 // and poe.ninja, are optional in the store's build: the player turns each on from the offer page, whose
 // button asks Chrome for the host's origins, and the page is the one web-accessible
 // resource, for the site's pages to frame. Chrome keeps a content script registered before its
 // host is granted and runs it once it is. This machine's build holds the badge hosts as
-// required, beside the two above and with the page open to this machine's site too, so the badge runs
+// required, beside the three above and with the page open to this machine's site too, so the badge runs
 // with no dialog that nobody could answer headless;
 // scripts/gates/e2e/extension-permissions/extension-permissions.ts holds the built manifest to that list.
 // Firefox gives an extension's page framed in a web page no permissions API, so no click
@@ -85,7 +86,7 @@ export default defineConfig({
       name: ENGLISH_EXTENSION_COPY.name,
       description: ENGLISH_EXTENSION_COPY.description,
       permissions: ["scripting"],
-      host_permissions: ["https://www.pathofexile.com/*", "https://web.poecdn.com/*", ...(badgeHostsAreOptional ? [] : THE_BADGE_HOSTS_ORIGINS)],
+      host_permissions: ["https://pathofexile2.com/*", "https://www.pathofexile.com/*", "https://web.poecdn.com/*", ...(badgeHostsAreOptional ? [] : THE_BADGE_HOSTS_ORIGINS)],
       ...(badgeHostsAreOptional ? { optional_host_permissions: THE_BADGE_HOSTS_ORIGINS } : {}),
       ...(isFirefox
         ? { browser_specific_settings: THE_GECKO_SETTINGS }

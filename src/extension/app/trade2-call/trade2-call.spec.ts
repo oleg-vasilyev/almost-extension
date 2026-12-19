@@ -115,7 +115,7 @@ describe("answerTrade2, given a trade2 request", () => {
       await asked(A_SEARCH);
 
       expect(fetcher).toHaveBeenCalledExactlyOnceWith(
-        `https://www.pathofexile.com/api/trade2/search/poe2/${A_LEAGUE_ENCODED}`,
+        `https://pathofexile2.com/api/trade/search/poe2/${A_LEAGUE_ENCODED}`,
         {
           method: "POST",
           credentials: "include",
@@ -129,7 +129,7 @@ describe("answerTrade2, given a trade2 request", () => {
       await asked(A_FETCH);
 
       expect(fetcher).toHaveBeenCalledExactlyOnceWith(
-        `https://www.pathofexile.com/api/trade2/fetch/${SOME_LISTING_IDS.join(",")}?query=${A_SEARCH_ID}&realm=poe2`,
+        `https://pathofexile2.com/api/trade/fetch/${SOME_LISTING_IDS.join(",")}?query=${A_SEARCH_ID}&realm=poe2`,
         {
           method: "GET",
           credentials: "include",
@@ -142,7 +142,7 @@ describe("answerTrade2, given a trade2 request", () => {
       await asked(fetchWithTotalsOf([THE_ELEMENTAL_TOTAL, THE_CHAOS_TOTAL]));
 
       expect(fetcher).toHaveBeenCalledExactlyOnceWith(
-        `https://www.pathofexile.com/api/trade2/fetch/${SOME_LISTING_IDS.join(",")}?query=${A_SEARCH_ID}&realm=poe2&pseudos[]=${THE_ELEMENTAL_TOTAL}&pseudos[]=${THE_CHAOS_TOTAL}`,
+        `https://pathofexile2.com/api/trade/fetch/${SOME_LISTING_IDS.join(",")}?query=${A_SEARCH_ID}&realm=poe2&pseudos[]=${THE_ELEMENTAL_TOTAL}&pseudos[]=${THE_CHAOS_TOTAL}`,
         {
           method: "GET",
           credentials: "include",
@@ -155,7 +155,7 @@ describe("answerTrade2, given a trade2 request", () => {
       await asked(fetchWithTotalsOf([THE_CHAOS_TOTAL]));
 
       expect(fetcher).toHaveBeenCalledExactlyOnceWith(
-        `https://www.pathofexile.com/api/trade2/fetch/${SOME_LISTING_IDS.join(",")}?query=${A_SEARCH_ID}&realm=poe2&pseudos[]=${THE_CHAOS_TOTAL}`,
+        `https://pathofexile2.com/api/trade/fetch/${SOME_LISTING_IDS.join(",")}?query=${A_SEARCH_ID}&realm=poe2&pseudos[]=${THE_CHAOS_TOTAL}`,
         expect.anything()
       );
     });
@@ -169,14 +169,14 @@ describe("answerTrade2, given a trade2 request", () => {
     it("gets the static data from its address, with the player's session", async () => {
       await asked(A_STATIC);
 
-      expect(fetcher).toHaveBeenCalledExactlyOnceWith("https://www.pathofexile.com/api/trade2/data/static", {
+      expect(fetcher).toHaveBeenCalledExactlyOnceWith("https://pathofexile2.com/api/trade/data/static", {
         method: "GET",
         credentials: "include",
         headers: { "content-type": "application/json", accept: "application/json" },
       });
     });
 
-    it("gets the list of leagues from its address, with the player's session", async () => {
+    it("gets the list of leagues from the older address, which answers it to a request not the trade page's own, with the player's session", async () => {
       await asked(THE_LEAGUES_REQUEST);
 
       expect(fetcher).toHaveBeenCalledExactlyOnceWith("https://www.pathofexile.com/api/trade2/data/leagues", {
@@ -189,7 +189,7 @@ describe("answerTrade2, given a trade2 request", () => {
     it("posts a travel's token to the whisper address the way the trade site's own page does, with the player's session", async () => {
       await asked(travelWith(A_HIDEOUT_TOKEN));
 
-      expect(fetcher).toHaveBeenCalledExactlyOnceWith("https://www.pathofexile.com/api/trade2/whisper", {
+      expect(fetcher).toHaveBeenCalledExactlyOnceWith("https://pathofexile2.com/api/trade/whisper", {
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json", accept: "application/json", "x-requested-with": "XMLHttpRequest" },
@@ -332,7 +332,7 @@ describe("answerTrade2", () => {
 
     expect(reply).toHaveBeenCalledWith({ ok: true, reply: { status: A_STATUS, rateLimits: {}, body: A_REPLY_BODY } });
     expect(fetcher).toHaveBeenCalledWith(
-      `https://www.pathofexile.com/api/trade2/search/poe2/${A_LEAGUE_ENCODED}`,
+      `https://pathofexile2.com/api/trade/search/poe2/${A_LEAGUE_ENCODED}`,
       expect.anything()
     );
   });
