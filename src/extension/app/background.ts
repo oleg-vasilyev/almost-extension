@@ -9,7 +9,7 @@ import { BADGE_HOSTS } from "./models/badge-hosts.ts";
 import { THE_DATA_COLLECTION_REPORTS_NEED } from "./models/report-data-collection.ts";
 import { SITE_ADDRESS } from "./models/site-address.ts";
 import { openTheSiteOnEveryClick } from "./toolbar-button/toolbar-button.ts";
-import { answerTrade2 } from "./trade2-call/trade2-call.ts";
+import { answerTrade2, type HostHolding } from "./trade2-call/trade2-call.ts";
 
 
 const NO_ANSWER_TO_WAIT_FOR = false;
@@ -21,6 +21,15 @@ const THE_REPORTS_PERMISSION: Browser.permissions.Permissions & { readonly data_
 };
 
 const reportsAreAllowed = async (): Promise<boolean> => (import.meta.env.FIREFOX ? browser.permissions.contains(THE_REPORTS_PERMISSION) : true);
+
+const theManifestsPatternFor = (origin: string): string | null =>
+  (browser.runtime.getManifest().host_permissions ?? []).find((pattern: string) => pattern.startsWith(`${origin}/`)) ?? null;
+
+const holdsTheHost: HostHolding = async (origin) => {
+  const pattern = theManifestsPatternFor(origin);
+
+  return import.meta.env.FIREFOX || pattern === null ? true : browser.permissions.contains({ origins: [pattern] });
+};
 
 export default defineBackground(() => {
   const reports = errorReportsOn({
@@ -64,5 +73,5 @@ const answerOurOwn = (...[message, sender, sendResponse]: Parameters<MessageList
     return NO_ANSWER_TO_WAIT_FOR;
   }
 
-  return answerTrade2(message, sendResponse, fetchOnTheWorker);
+  return answerTrade2(message, sendResponse, fetchOnTheWorker, holdsTheHost);
 };

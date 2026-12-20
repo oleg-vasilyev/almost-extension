@@ -49,6 +49,7 @@ export const TRADE2_FAILURES = {
   noAnswer: "no-answer",
   disconnected: "disconnected",
   unknownRequest: "unknown-request",
+  noAccess: "no-access",
 } as const;
 
 export type Trade2Failure = (typeof TRADE2_FAILURES)[keyof typeof TRADE2_FAILURES];

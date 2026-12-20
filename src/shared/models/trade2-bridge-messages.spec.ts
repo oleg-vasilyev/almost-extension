@@ -31,13 +31,14 @@ describe("the trade2 bridge's words", () => {
     });
   });
 
-  it("names the five ways a request can fail before trade2 replies", () => {
+  it("names the six ways a request can fail before trade2 replies", () => {
     expect(TRADE2_FAILURES).toEqual({
       unreachable: "unreachable",
       refused: "refused",
       noAnswer: "no-answer",
       disconnected: "disconnected",
       unknownRequest: "unknown-request",
+      noAccess: "no-access",
     });
   });
 

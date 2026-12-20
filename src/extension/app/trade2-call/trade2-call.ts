@@ -15,7 +15,9 @@ const THE_OLDER_TRADE2_ORIGIN = "https://www.pathofexile.com";
 
 const THE_GAMES_CDN = "https://web.poecdn.com";
 
-const callTrade2 = async (request: Trade2Request, fetcher: typeof fetch): Promise<Trade2Answer> => {
+export type HostHolding = (origin: string) => Promise<boolean>;
+
+const callTrade2 = async (request: Trade2Request, fetcher: typeof fetch, holdsTheHost: HostHolding): Promise<Trade2Answer> => {
   const call = callOf(request);
 
   if (call === null) {
@@ -30,14 +32,15 @@ const callTrade2 = async (request: Trade2Request, fetcher: typeof fetch): Promis
       reply: { status: response.status, rateLimits: rateLimitsOf(response.headers), body: bodyOf(await response.text()) },
     };
   } catch {
-    return UNREACHABLE;
+    return call.url.startsWith(`${TRADE2_ORIGIN}/`) ? aWithheldHostOrUnreachable(holdsTheHost) : UNREACHABLE;
   }
 };
 
 export const answerTrade2 = (
   message: unknown,
   reply: (answer: Trade2Answer) => void,
-  fetcher: typeof fetch
+  fetcher: typeof fetch,
+  holdsTheHost: HostHolding
 ): boolean => {
   const request = trade2RequestOf(message);
 
@@ -45,7 +48,7 @@ export const answerTrade2 = (
     return false;
   }
 
-  void callTrade2(request, fetcher).then(reply);
+  void callTrade2(request, fetcher, holdsTheHost).then(reply);
 
   return true;
 };
@@ -58,6 +61,16 @@ interface Call {
 const REFUSED: Trade2Answer = { ok: false, failure: TRADE2_FAILURES.refused };
 
 const UNREACHABLE: Trade2Answer = { ok: false, failure: TRADE2_FAILURES.unreachable };
+
+const NO_ACCESS: Trade2Answer = { ok: false, failure: TRADE2_FAILURES.noAccess };
+
+const aWithheldHostOrUnreachable = async (holdsTheHost: HostHolding): Promise<Trade2Answer> => {
+  try {
+    return (await holdsTheHost(TRADE2_ORIGIN)) ? UNREACHABLE : NO_ACCESS;
+  } catch {
+    return UNREACHABLE;
+  }
+};
 
 const A_LISTING_ID = /^[0-9a-f]+$/;
 

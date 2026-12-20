@@ -9,6 +9,8 @@ const fetcher = vi.fn<typeof fetch>();
 
 const reply = vi.fn<(answer: Trade2Answer) => void>();
 
+const holdsTheHost = vi.fn<(origin: string) => Promise<boolean>>();
+
 vi.mock("@almost/shared/trade2-bridge-reading/trade2-bridge-reading.ts", () => guards.module);
 
 const { answerTrade2 } = await import("./trade2-call.ts");
@@ -57,7 +59,7 @@ const asked = (request: Trade2Request): Promise<Trade2Answer> => {
     reply.mockImplementationOnce(resolve);
   });
 
-  answerTrade2(A_MESSAGE, reply, fetcher);
+  answerTrade2(A_MESSAGE, reply, fetcher, holdsTheHost);
 
   return answered;
 };
@@ -107,6 +109,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   guards.request(null);
   answering(A_STATUS, JSON.stringify(A_REPLY_BODY));
+  holdsTheHost.mockResolvedValue(true);
 });
 
 describe("answerTrade2, given a trade2 request", () => {
@@ -265,6 +268,54 @@ describe("answerTrade2, given a trade2 request", () => {
 
       expect(answer).toEqual({ ok: false, failure: TRADE2_FAILURES.unreachable });
     });
+
+    it.each([
+      { what: "a search", request: A_SEARCH },
+      { what: "a fetch", request: A_FETCH },
+      { what: "the static data", request: A_STATIC },
+    ] satisfies readonly { what: string; request: Trade2Request }[])(
+      "says pathofexile2.com was withheld when $what fails and the browser holds no access to it",
+      async ({ request }) => {
+        fetcher.mockRejectedValue(new TypeError("Failed to fetch"));
+        holdsTheHost.mockResolvedValue(false);
+
+        const answer = await asked(request);
+
+        expect(answer).toEqual({ ok: false, failure: TRADE2_FAILURES.noAccess });
+        expect(holdsTheHost).toHaveBeenCalledExactlyOnceWith("https://pathofexile2.com");
+      }
+    );
+
+    it.each([
+      { what: "the leagues", request: THE_LEAGUES_REQUEST },
+      { what: "an exchange hour", request: AN_EXCHANGE_HOUR },
+    ] satisfies readonly { what: string; request: Trade2Request }[])(
+      "says $what was unreachable without asking about a host the site's lines never name",
+      async ({ request }) => {
+        fetcher.mockRejectedValue(new TypeError("Failed to fetch"));
+        holdsTheHost.mockResolvedValue(false);
+
+        const answer = await asked(request);
+
+        expect(answer).toEqual({ ok: false, failure: TRADE2_FAILURES.unreachable });
+        expect(holdsTheHost).not.toHaveBeenCalled();
+      }
+    );
+
+    it("says trade2 was unreachable when the browser cannot tell whether it holds the host", async () => {
+      fetcher.mockRejectedValue(new TypeError("Failed to fetch"));
+      holdsTheHost.mockRejectedValue(new Error("No permissions API here"));
+
+      const answer = await asked(A_SEARCH);
+
+      expect(answer).toEqual({ ok: false, failure: TRADE2_FAILURES.unreachable });
+    });
+
+    it("asks nothing about the host when trade2 answers", async () => {
+      await asked(A_SEARCH);
+
+      expect(holdsTheHost).not.toHaveBeenCalled();
+    });
   });
 
   describe("what it refuses without calling trade2", () => {
@@ -311,7 +362,7 @@ describe("answerTrade2, given a trade2 request", () => {
 
 describe("answerTrade2", () => {
   it("leaves a message that is no request to somebody else, without calling trade2", () => {
-    const answered = answerTrade2(A_MESSAGE, reply, fetcher);
+    const answered = answerTrade2(A_MESSAGE, reply, fetcher, holdsTheHost);
 
     expect(answered).toBe(false);
     expect(guards.trade2RequestOfSpy).toHaveBeenCalledExactlyOnceWith(A_MESSAGE);
@@ -321,7 +372,7 @@ describe("answerTrade2", () => {
   it("takes a request on, and replies with trade2's answer once it arrives", async () => {
     guards.request(A_SEARCH);
 
-    const answered = answerTrade2(A_MESSAGE, reply, fetcher);
+    const answered = answerTrade2(A_MESSAGE, reply, fetcher, holdsTheHost);
 
     expect(answered).toBe(true);
     expect(guards.trade2RequestOfSpy).toHaveBeenCalledExactlyOnceWith(A_MESSAGE);
