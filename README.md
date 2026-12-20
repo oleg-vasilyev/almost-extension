@@ -90,7 +90,7 @@ trades or lists anything for you.
   a trade link it cannot badge or none at all, or a poe.ninja character's page is left with no item badged, it
   sends a short report. It never adds your login, the page's address or the item. In Firefox it
   sends them only once you allow it to collect technical and interaction data.
-- **The page can ask it for only seven requests.** The almost.trade tab picks one, the
+- **The page can ask it for only seven kinds of request.** The almost.trade tab picks one, the
   extension writes its address itself, and anything else is refused.
 - **The stores get exactly this code.** Each release's zips come from this repository's own
   workflow, with their SHA-256, so you can build them yourself and compare.
@@ -135,7 +135,7 @@ extension sends no report until you allow it to collect technical and interactio
 
 ### The requests it can send
 
-The Almost page cannot hand the extension an address. It names one of the seven requests below,
+The Almost page cannot hand the extension an address. It names one of the seven kinds of request below,
 the extension builds the address itself, at `https://pathofexile2.com` unless the row names another
 ([`trade2-call.ts`](src/extension/app/trade2-call/trade2-call.ts)), and anything else is refused.
 
