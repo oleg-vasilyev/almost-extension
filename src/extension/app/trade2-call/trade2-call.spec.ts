@@ -114,7 +114,7 @@ beforeEach(() => {
 
 describe("answerTrade2, given a trade2 request", () => {
   describe("the call it makes", () => {
-    it("posts a search to the league's search address, with the player's session and the body as JSON", async () => {
+    it("posts a search to the league's search address, with the player's session and the body as JSON, asking in English as the trade page does whatever the browser speaks", async () => {
       await asked(A_SEARCH);
 
       expect(fetcher).toHaveBeenCalledExactlyOnceWith(
@@ -122,7 +122,7 @@ describe("answerTrade2, given a trade2 request", () => {
         {
           method: "POST",
           credentials: "include",
-          headers: { "content-type": "application/json", accept: "application/json" },
+          headers: { "content-type": "application/json", accept: "application/json", "accept-language": "en-US" },
           body: JSON.stringify(A_BODY),
         }
       );
@@ -136,7 +136,7 @@ describe("answerTrade2, given a trade2 request", () => {
         {
           method: "GET",
           credentials: "include",
-          headers: { "content-type": "application/json", accept: "application/json" },
+          headers: { "content-type": "application/json", accept: "application/json", "accept-language": "en-US" },
         }
       );
     });
@@ -149,7 +149,7 @@ describe("answerTrade2, given a trade2 request", () => {
         {
           method: "GET",
           credentials: "include",
-          headers: { "content-type": "application/json", accept: "application/json" },
+          headers: { "content-type": "application/json", accept: "application/json", "accept-language": "en-US" },
         }
       );
     });
@@ -175,7 +175,7 @@ describe("answerTrade2, given a trade2 request", () => {
       expect(fetcher).toHaveBeenCalledExactlyOnceWith("https://pathofexile2.com/api/trade/data/static", {
         method: "GET",
         credentials: "include",
-        headers: { "content-type": "application/json", accept: "application/json" },
+        headers: { "content-type": "application/json", accept: "application/json", "accept-language": "en-US" },
       });
     });
 
@@ -185,7 +185,7 @@ describe("answerTrade2, given a trade2 request", () => {
       expect(fetcher).toHaveBeenCalledExactlyOnceWith("https://www.pathofexile.com/api/trade2/data/leagues", {
         method: "GET",
         credentials: "include",
-        headers: { "content-type": "application/json", accept: "application/json" },
+        headers: { "content-type": "application/json", accept: "application/json", "accept-language": "en-US" },
       });
     });
 
@@ -195,7 +195,7 @@ describe("answerTrade2, given a trade2 request", () => {
       expect(fetcher).toHaveBeenCalledExactlyOnceWith("https://pathofexile2.com/api/trade/whisper", {
         method: "POST",
         credentials: "include",
-        headers: { "content-type": "application/json", accept: "application/json", "x-requested-with": "XMLHttpRequest" },
+        headers: { "content-type": "application/json", accept: "application/json", "accept-language": "en-US", "x-requested-with": "XMLHttpRequest" },
         body: JSON.stringify({ token: A_HIDEOUT_TOKEN }),
       });
     });

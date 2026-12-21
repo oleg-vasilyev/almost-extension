@@ -86,7 +86,11 @@ const NO_SESSION: RequestCredentials = "omit";
 
 const JSON_BOTH_WAYS = { "content-type": "application/json", accept: "application/json" };
 
-const AS_THE_TRADE_SITE_ASKS = { ...JSON_BOTH_WAYS, "x-requested-with": "XMLHttpRequest" };
+const IN_ENGLISH = { "accept-language": "en-US" };
+
+const IN_JSON_AND_ENGLISH = { ...JSON_BOTH_WAYS, ...IN_ENGLISH };
+
+const AS_THE_TRADE_SITE_ASKS = { ...IN_JSON_AND_ENGLISH, "x-requested-with": "XMLHttpRequest" };
 
 const callOf = (request: Trade2Request): Call | null => {
   switch (request.kind) {
@@ -98,7 +102,7 @@ const callOf = (request: Trade2Request): Call | null => {
             init: {
               method: "POST",
               credentials: THE_PLAYERS_SESSION,
-              headers: JSON_BOTH_WAYS,
+              headers: IN_JSON_AND_ENGLISH,
               body: JSON.stringify(request.body),
             },
           };
@@ -142,7 +146,7 @@ const callOf = (request: Trade2Request): Call | null => {
 
 const aGetInThePlayersSession = (url: string): Call => ({
   url,
-  init: { method: "GET", credentials: THE_PLAYERS_SESSION, headers: JSON_BOTH_WAYS },
+  init: { method: "GET", credentials: THE_PLAYERS_SESSION, headers: IN_JSON_AND_ENGLISH },
 });
 
 const fetchAddressOf = (searchId: string, listingIds: readonly string[], pseudos: readonly string[]): string =>

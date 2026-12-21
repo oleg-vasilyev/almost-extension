@@ -21,6 +21,9 @@ export const BADGED_SLOTS = {
   firstCharm: "Charm 1",
   secondCharm: "Charm 2",
   thirdCharm: "Charm 3",
+  fourthCharm: "Charm 4",
+  fifthCharm: "Charm 5",
+  sixthCharm: "Charm 6",
 } as const;
 
 export type BadgedSlot = (typeof BADGED_SLOTS)[keyof typeof BADGED_SLOTS];

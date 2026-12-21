@@ -138,6 +138,9 @@ extension sends no report until you allow it to collect technical and interactio
 The Almost page cannot hand the extension an address. It names one of the seven kinds of request below,
 the extension builds the address itself, at `https://pathofexile2.com` unless the row names another
 ([`trade2-call.ts`](src/extension/app/trade2-call/trade2-call.ts)), and anything else is refused.
+Every request that sends your login carries `Accept-Language: en-US`, because the trade site answers
+in the language each request asks for and Almost reads items and modifiers in English. Your own trade
+page stays as you set it.
 
 | Request | Method and address | Your login |
 | --- | --- | --- |

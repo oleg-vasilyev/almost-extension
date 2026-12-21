@@ -23,7 +23,17 @@ export const SWAP_SLOTS_BY_AREA: ReadonlyMap<string, BadgedSlot> = new Map<strin
 export const SLOTS_IN_ORDER_BY_FLASK_AREA: ReadonlyMap<string, readonly BadgedSlot[]> = new Map<string, readonly BadgedSlot[]>([
   ["LifeFlask", [BADGED_SLOTS.firstFlask]],
   ["ManaFlask", [BADGED_SLOTS.secondFlask]],
-  ["Charms", [BADGED_SLOTS.firstCharm, BADGED_SLOTS.secondCharm, BADGED_SLOTS.thirdCharm]],
+  [
+    "Charms",
+    [
+      BADGED_SLOTS.firstCharm,
+      BADGED_SLOTS.secondCharm,
+      BADGED_SLOTS.thirdCharm,
+      BADGED_SLOTS.fourthCharm,
+      BADGED_SLOTS.fifthCharm,
+      BADGED_SLOTS.sixthCharm,
+    ],
+  ],
 ]);
 
 export const COIN_SLOTS_IN_ORDER: readonly BadgedSlot[] = [BADGED_SLOTS.firstCoin, BADGED_SLOTS.secondCoin];

@@ -9,7 +9,7 @@ describe("BADGED_ITEM_KINDS", () => {
 });
 
 describe("BADGED_SLOTS", () => {
-  it("spells each slot as Path of Building's build code names it", () => {
+  it("spells each slot as Path of Building's build code names it, and charms 4 to 6 of 1.0 after the first three", () => {
     expect(Object.values(BADGED_SLOTS)).toEqual([
       "Weapon 1",
       "Weapon 2",
@@ -31,6 +31,9 @@ describe("BADGED_SLOTS", () => {
       "Charm 1",
       "Charm 2",
       "Charm 3",
+      "Charm 4",
+      "Charm 5",
+      "Charm 6",
     ]);
   });
 });
