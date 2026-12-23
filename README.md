@@ -81,21 +81,22 @@ trades or lists anything for you.
 
 - **It never reads your cookies.** Your browser adds your trade site login to the requests
   itself, as it does when you search on the trade site. The extension cannot see that login.
-- **The trade site's answers stay in your browser.** Every answer from the trade site goes
-  to the almost.trade tab and nowhere else, and reaches us only if you attach it to a problem
-  report. [The Privacy page](https://almost.trade/privacy) says what the site does with them.
+- **The trade site's answers stay in your browser.** The extension hands them to the
+  almost.trade tab alone, and they reach us only in a problem report you choose to send.
+  [The Privacy page](https://almost.trade/privacy) says what the site does with them.
 - **It stores nothing.** Each answer is forgotten once it is handed over. Which sites show the
   badge is kept by your browser, as a permission, never by the extension.
-- **It sends Almost's server only error reports.** When the extension's code breaks, a guide has
-  a trade link it cannot badge or none at all, or a poe.ninja character's page is left with no item badged, it
-  sends a short report. It never adds your login, the page's address or the item. In Firefox it
+- **It sends Almost's server only error reports.** It sends a short report when its code breaks,
+  when setting up the badge takes a second try, when a guide has a trade link it cannot badge or none
+  at all, or when a poe.ninja character's page is left with no item badged. It never adds your login,
+  the page's address or the item. In Firefox it
   sends them only once you allow it to collect technical and interaction data.
 - **The page can ask it for only seven kinds of request.** The almost.trade tab picks one, the
   extension writes its address itself, and anything else is refused.
 - **The stores get exactly this code.** Each release's zips come from this repository's own
   workflow, with their SHA-256, so you can build them yourself and compare.
 
-The sections below show the code behind each one.
+The sections below show the code behind each of these promises.
 
 ## For developers
 
@@ -123,8 +124,8 @@ button opens almost.trade in a new tab, which needs no permission. You can check
 and in the `manifest.json` your browser installed.
 
 **It sends Almost's server only its error reports.** It posts a short report to almost.trade
-when its code breaks, when it cannot badge a guide's trade link or finds none in the guide, or
-when it badges no item on a poe.ninja character's page. A report holds the
+when its code breaks, when setting up the badge takes a second try, when it
+cannot badge a guide's trade link or finds none in the guide, or when it badges no item on a poe.ninja character's page. A report holds the
 error's name, the first 200 characters of its message with any web address cut to the
 site's name, the files and lines of the extension's code it passed through, whether it
 came from a guide page, poe.ninja or the background, and the version; a badge report holds a
@@ -139,7 +140,7 @@ The Almost page cannot hand the extension an address. It names one of the seven 
 the extension builds the address itself, at `https://pathofexile2.com` unless the row names another
 ([`trade2-call.ts`](src/extension/app/trade2-call/trade2-call.ts)), and anything else is refused.
 Every request that sends your login carries `Accept-Language: en-US`, because the trade site answers
-in the language each request asks for and Almost reads items and modifiers in English. Your own trade
+in the language each request asks for, and almost.trade reads items and modifiers in English. Your own trade
 page stays as you set it.
 
 | Request | Method and address | Your login |

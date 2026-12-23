@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BADGE_SUSPICION_SOURCE, BADGE_SUSPICIONS } from "../almost-badges/models/badge-suspicions.ts";
+import type { ExtensionSuspicion } from "../error-reports/error-reports.ts";
 import type { BadgeHost } from "../models/badge-hosts.ts";
 import { holdTheBadgeScripts, type RegisteredScript } from "./badge-script-registrations.ts";
 import { BadgeScriptingStub } from "./badge-script-registrations.stub.ts";
@@ -26,11 +28,24 @@ const registrationOf = (host: BadgeHost, persistAcrossSessions = true): Register
   persistAcrossSessions,
 });
 
+const ONCE = 1;
+
+const TWICE = 2;
+
+const waitSpy = vi.fn<(milliseconds: number) => Promise<void>>();
+
+const suspectSpy = vi.fn<(suspicion: ExtensionSuspicion) => void>();
+
 describe("holdTheBadgeScripts", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    waitSpy.mockResolvedValue();
+  });
+
   it("registers every host's script when Chrome holds none, which is a fresh install or a profile that lost them", async () => {
     const scripting = new BadgeScriptingStub();
 
-    await holdTheBadgeScripts({ scripting, hosts: [A_HOST, ANOTHER_HOST] });
+    await holdTheBadgeScripts({ scripting, hosts: [A_HOST, ANOTHER_HOST], wait: waitSpy, suspect: suspectSpy });
 
     expect(scripting.registerSpy.mock.calls).toEqual([
       [
@@ -47,9 +62,11 @@ describe("holdTheBadgeScripts", () => {
   it("calls nothing at all, at every start of the worker, when what Chrome holds already equals the model", async () => {
     const scripting = new BadgeScriptingStub([registrationOf(A_HOST), registrationOf(ANOTHER_HOST)]);
 
-    await holdTheBadgeScripts({ scripting, hosts: [A_HOST, ANOTHER_HOST] });
-    await holdTheBadgeScripts({ scripting, hosts: [A_HOST, ANOTHER_HOST] });
+    await holdTheBadgeScripts({ scripting, hosts: [A_HOST, ANOTHER_HOST], wait: waitSpy, suspect: suspectSpy });
+    await holdTheBadgeScripts({ scripting, hosts: [A_HOST, ANOTHER_HOST], wait: waitSpy, suspect: suspectSpy });
 
+    expect(waitSpy).not.toHaveBeenCalled();
+    expect(suspectSpy).not.toHaveBeenCalled();
     expect(scripting.registerSpy).not.toHaveBeenCalled();
     expect(scripting.updateSpy).not.toHaveBeenCalled();
     expect(scripting.unregisterSpy).not.toHaveBeenCalled();
@@ -58,7 +75,7 @@ describe("holdTheBadgeScripts", () => {
   it("registers only the host Chrome lacks, and leaves the held one as it is", async () => {
     const scripting = new BadgeScriptingStub([registrationOf(A_HOST, false)]);
 
-    await holdTheBadgeScripts({ scripting, hosts: [A_HOST, ANOTHER_HOST] });
+    await holdTheBadgeScripts({ scripting, hosts: [A_HOST, ANOTHER_HOST], wait: waitSpy, suspect: suspectSpy });
 
     expect(scripting.registerSpy.mock.calls.flatMap(([scripts]) => scripts.map((script) => script.id))).toEqual(["second"]);
     expect(scripting.updateSpy).not.toHaveBeenCalled();
@@ -68,7 +85,7 @@ describe("holdTheBadgeScripts", () => {
   it("unregisters a held script the model no longer has, and touches no other", async () => {
     const scripting = new BadgeScriptingStub([A_STALE_SCRIPT, registrationOf(A_HOST)]);
 
-    await holdTheBadgeScripts({ scripting, hosts: [A_HOST] });
+    await holdTheBadgeScripts({ scripting, hosts: [A_HOST], wait: waitSpy, suspect: suspectSpy });
 
     expect(scripting.unregisterSpy.mock.calls).toEqual([[["retired"]]]);
     expect(scripting.held).toEqual([registrationOf(A_HOST)]);
@@ -81,7 +98,7 @@ describe("holdTheBadgeScripts", () => {
   ])("updates a held script whose %s differ from the model, rather than registering it twice", async (_what, held) => {
     const scripting = new BadgeScriptingStub([held]);
 
-    await holdTheBadgeScripts({ scripting, hosts: [A_HOST] });
+    await holdTheBadgeScripts({ scripting, hosts: [A_HOST], wait: waitSpy, suspect: suspectSpy });
 
     expect(scripting.updateSpy.mock.calls).toEqual([
       [[{ id: "first", matches: ["https://first.test/guides/*"], js: ["content-scripts/first.js"], runAt: "document_idle" }]],
@@ -94,7 +111,7 @@ describe("holdTheBadgeScripts", () => {
     const outdated = { ...registrationOf(A_HOST), js: ["content-scripts/older.js"] };
     const scripting = new BadgeScriptingStub([A_STALE_SCRIPT, outdated]);
 
-    await holdTheBadgeScripts({ scripting, hosts: [A_HOST, ANOTHER_HOST] });
+    await holdTheBadgeScripts({ scripting, hosts: [A_HOST, ANOTHER_HOST], wait: waitSpy, suspect: suspectSpy });
 
     expect(scripting.held.map(({ id, matches, js, runAt }) => ({ id, matches, js, runAt }))).toEqual([
       { id: "first", matches: ["https://first.test/guides/*"], js: ["content-scripts/first.js"], runAt: "document_idle" },
@@ -102,12 +119,43 @@ describe("holdTheBadgeScripts", () => {
     ]);
   });
 
-  it("passes on the refusal of Chrome, so the worker's error reports see it", async () => {
-    const scripting = new BadgeScriptingStub();
-    scripting.registerSpy.mockImplementation(() => {
-      throw new Error("a refusal only this spec names");
+  it("looks again a moment later when Chrome refuses a script it is still registering and did not list, and registers the one it truly lacks, and tells of it as a suspicion", async () => {
+    const scripting = new BadgeScriptingStub([], [registrationOf(A_HOST)]);
+    waitSpy.mockImplementation(async () => {
+      scripting.finishRegistering();
     });
 
-    await expect(holdTheBadgeScripts({ scripting, hosts: [A_HOST] })).rejects.toThrow("a refusal only this spec names");
+    await holdTheBadgeScripts({ scripting, hosts: [A_HOST, ANOTHER_HOST], wait: waitSpy, suspect: suspectSpy });
+
+    expect(waitSpy.mock.calls).toEqual([[1000]]);
+    expect(suspectSpy.mock.calls).toEqual([[{ source: BADGE_SUSPICION_SOURCE, reason: BADGE_SUSPICIONS.retriedRegistration }]]);
+    expect(scripting.held.map((script) => script.id)).toEqual(["first", "second"]);
+  });
+
+  it("updates the script Chrome was still registering when it turns out to be an outdated one", async () => {
+    const scripting = new BadgeScriptingStub([], [{ ...registrationOf(A_HOST), js: ["content-scripts/older.js"] }]);
+    waitSpy.mockImplementation(async () => {
+      scripting.finishRegistering();
+    });
+
+    await holdTheBadgeScripts({ scripting, hosts: [A_HOST], wait: waitSpy, suspect: suspectSpy });
+
+    expect(scripting.held.map((script) => script.js)).toEqual([["content-scripts/first.js"]]);
+  });
+
+  it("passes on Chrome's second refusal, so the worker's error reports see it, and looks no third time", async () => {
+    const scripting = new BadgeScriptingStub();
+    scripting.registerSpy
+      .mockImplementationOnce(() => {
+        throw new Error("the first refusal");
+      })
+      .mockImplementation(() => {
+        throw new Error("the second refusal");
+      });
+
+    await expect(holdTheBadgeScripts({ scripting, hosts: [A_HOST], wait: waitSpy, suspect: suspectSpy })).rejects.toThrow("the second refusal");
+    expect(waitSpy).toHaveBeenCalledTimes(ONCE);
+    expect(scripting.registerSpy).toHaveBeenCalledTimes(TWICE);
+    expect(suspectSpy).not.toHaveBeenCalled();
   });
 });

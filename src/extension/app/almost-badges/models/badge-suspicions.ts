@@ -5,6 +5,7 @@ export const BADGE_SUSPICIONS = {
   unreadableTradeLink: "unreadable-trade-link",
   noTradeLinkSeen: "no-trade-link-seen",
   noItemSeen: "no-item-seen",
+  retriedRegistration: "retried-registration",
 } as const;
 
 export type BadgeSuspicion = (typeof BADGE_SUSPICIONS)[keyof typeof BADGE_SUSPICIONS];

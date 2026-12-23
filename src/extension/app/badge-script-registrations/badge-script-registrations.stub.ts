@@ -11,8 +11,16 @@ export class BadgeScriptingStub implements BadgeScripting {
 
   public held: RegisteredScript[];
 
-  public constructor(held: RegisteredScript[] = []) {
+  public stillRegistering: RegisteredScript[];
+
+  public constructor(held: RegisteredScript[] = [], stillRegistering: RegisteredScript[] = []) {
     this.held = held;
+    this.stillRegistering = stillRegistering;
+  }
+
+  public finishRegistering(): void {
+    this.held = [...this.held, ...this.stillRegistering];
+    this.stillRegistering = [];
   }
 
   public getRegisteredContentScripts(): Promise<RegisteredScript[]> {
@@ -22,7 +30,7 @@ export class BadgeScriptingStub implements BadgeScripting {
   public registerContentScripts(scripts: RegisteredScript[]): Promise<void> {
     this.registerSpy(scripts);
 
-    const twice = scripts.find((script) => this.held.some((held) => held.id === script.id)) ?? null;
+    const twice = scripts.find((script) => [...this.held, ...this.stillRegistering].some((known) => known.id === script.id)) ?? null;
 
     if (twice !== null) {
       return Promise.reject(new Error(`Duplicate script ID '${twice.id}'`));

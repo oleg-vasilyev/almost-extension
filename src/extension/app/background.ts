@@ -16,6 +16,11 @@ const NO_ANSWER_TO_WAIT_FOR = false;
 
 const fetchOnTheWorker: typeof fetch = async (url, init) => fetch(url, init);
 
+const waitOnTheWorker = async (milliseconds: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
+
 const THE_REPORTS_PERMISSION: Browser.permissions.Permissions & { readonly data_collection: readonly string[] } = {
   data_collection: [THE_DATA_COLLECTION_REPORTS_NEED],
 };
@@ -48,7 +53,7 @@ export default defineBackground(() => {
     reports.erred(event.reason);
   });
   browser.runtime.onMessage.addListener(reports.guarded(answerOurOwn, NO_ANSWER_TO_WAIT_FOR));
-  holdTheBadgeScripts({ scripting: browser.scripting, hosts: BADGE_HOSTS }).catch((error: unknown) => {
+  holdTheBadgeScripts({ scripting: browser.scripting, hosts: BADGE_HOSTS, wait: waitOnTheWorker, suspect: reports.suspect }).catch((error: unknown) => {
     reports.erred(error);
   });
   openTheSiteOnEveryClick({

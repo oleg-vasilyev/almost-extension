@@ -1,4 +1,6 @@
 import type { Browser } from "wxt/browser";
+import { BADGE_SUSPICION_SOURCE, BADGE_SUSPICIONS } from "../almost-badges/models/badge-suspicions.ts";
+import type { ExtensionSuspicion } from "../error-reports/error-reports.ts";
 import type { BadgeHost, BadgeScript } from "../models/badge-hosts.ts";
 
 
@@ -14,11 +16,25 @@ export interface BadgeScripting {
 export interface BadgeScriptsNeeds {
   readonly scripting: BadgeScripting;
   readonly hosts: readonly BadgeHost[];
+  readonly wait: (milliseconds: number) => Promise<void>;
+  readonly suspect: (suspicion: ExtensionSuspicion) => void;
 }
 
 const NOTHING = 0;
 
-export const holdTheBadgeScripts = async ({ scripting, hosts }: BadgeScriptsNeeds): Promise<void> => {
+const UNTIL_CHROME_LISTS_WHAT_IT_WAS_REGISTERING_MS = 1000;
+
+export const holdTheBadgeScripts = async (needs: BadgeScriptsNeeds): Promise<void> => {
+  try {
+    await bringChromeToTheModel(needs);
+  } catch {
+    await needs.wait(UNTIL_CHROME_LISTS_WHAT_IT_WAS_REGISTERING_MS);
+    await bringChromeToTheModel(needs);
+    needs.suspect({ source: BADGE_SUSPICION_SOURCE, reason: BADGE_SUSPICIONS.retriedRegistration });
+  }
+};
+
+const bringChromeToTheModel = async ({ scripting, hosts }: BadgeScriptsNeeds): Promise<void> => {
   const held = await scripting.getRegisteredContentScripts();
   const wanted = hosts.map((host) => host.script);
   const toUnregister = held.filter((script) => !wanted.some((model) => model.id === script.id));
