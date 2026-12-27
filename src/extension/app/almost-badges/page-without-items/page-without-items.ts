@@ -13,8 +13,12 @@ const THE_PAGE_GOING_AWAY = "pagehide";
 
 const NO_ITEM = 0;
 
+const A_PAGE_LOAD = "navigation";
+
+const THE_LOWEST_REFUSING_STATUS = 400;
+
 export const suspectAPageWithoutItems = (view: Window, itemPages: RegExp, suspect: () => void): PageVisits => {
-  let visit = visitOf(view);
+  let visit = { ...visitOf(view), judged: wasRefused(view) };
   const judgeThisVisit = (): void => {
     judge(visit, itemPages, suspect);
   };
@@ -35,6 +39,9 @@ export const suspectAPageWithoutItems = (view: Window, itemPages: RegExp, suspec
     },
   };
 };
+
+const wasRefused = (view: Window): boolean =>
+  view.performance.getEntriesByType(A_PAGE_LOAD).some((load) => "responseStatus" in load && Number(load.responseStatus) >= THE_LOWEST_REFUSING_STATUS);
 
 const visitOf = (view: Window): PageVisit => ({ address: view.location.pathname, sawAnItem: false, judged: false });
 

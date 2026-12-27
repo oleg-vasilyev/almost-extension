@@ -127,6 +127,22 @@ describe("suspectAPageWithoutItems", () => {
     });
   });
 
+  it.each([400, 403, 503])("suspects nothing on an item page answered with %i, and judges the page it moves on to", (responseStatus) => {
+    const loads = vi.spyOn(window.performance, "getEntriesByType").mockReturnValueOnce([Object.assign(new PerformanceMark("a load"), { responseStatus })]);
+
+    const started = visitAt(AN_ITEM_PAGE);
+
+    goTo(AN_OTHER_ITEM_PAGE);
+    started.scanned(NO_ITEMS);
+
+    expect(loads).toHaveBeenCalledWith("navigation");
+    expect(suspectSpy).not.toHaveBeenCalled();
+
+    leaveThePage();
+
+    expect(suspectSpy).toHaveBeenCalledTimes(ONCE);
+  });
+
   describe("an item page where an item was seen", () => {
     it.each([
       ["one item", ONE_ITEM],

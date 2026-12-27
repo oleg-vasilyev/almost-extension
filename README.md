@@ -70,7 +70,7 @@ guide links to, or, from the guide's Path of Building code, the ones that make t
   <img src="pictures/a-whole-build-from-a-code.png" width="900" alt="A pasted Path of Building code opens the whole build's gear, and each rare and unique opens its own search, ranked by power.">
 </p>
 
-Every purchase stays yours, made in the game with the seller. The extension never buys,
+Every purchase stays yours: you make it yourself, in the game. The extension never buys,
 trades or lists anything for you.
 
 ## Is it safe?
