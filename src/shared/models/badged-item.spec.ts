@@ -15,6 +15,8 @@ describe("BADGED_SLOTS", () => {
       "Weapon 2",
       "Weapon 1 Swap",
       "Weapon 2 Swap",
+      "Weapon 1 Set 3",
+      "Weapon 2 Set 3",
       "Helmet",
       "Body Armour",
       "Gloves",

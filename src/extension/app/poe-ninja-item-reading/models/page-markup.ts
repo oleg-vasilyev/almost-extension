@@ -1,5 +1,4 @@
 export const PAGE_SELECTORS = {
-  code: 'input[aria-label="Import code for Path of Building"]',
   equipment: '[class*="_equipment_"]',
   childrenOfAPart: ":scope > *",
   tilesOfAPart: ":scope > .group",
@@ -11,7 +10,6 @@ export const PAGE_SELECTORS = {
 export const PAGE_TEXTS = {
   jewelSectionHeading: "Base Jewels",
   coinSectionHeading: "Coins",
-  weaponTabTwo: "II",
 } as const;
 
 export const PAGE_CLASSES = {

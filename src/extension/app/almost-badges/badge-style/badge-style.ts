@@ -27,7 +27,7 @@ const PAGE = "#0b0a09";
 
 const CREAM = "#efe6d0";
 
-const { badge, roomy, pill, icon, letter, word, text, tooltip } = BADGE_CLASSES;
+const { badge, roomy, asking, pill, icon, letter, word, text, tooltip } = BADGE_CLASSES;
 
 const POINTED_PILL = `.${badge}:hover .${pill},.${badge}:focus-visible .${pill}`;
 
@@ -42,6 +42,7 @@ const GROWN_WORD = `:hover>.${badge}.${roomy} .${word},.${badge}.${roomy}:focus-
 export const badgeStyleOf = (look: BadgeLook): string =>
   [
     cornerRuleOf(look.corner),
+    `.${badge}.${asking}{cursor:progress}`,
     `.${badge}:focus-visible{outline:none}`,
     `.${badge}:focus-visible .${pill}{outline:2px solid ${CREAM};outline-offset:2px}`,
     `.${pill}{position:relative;display:flex;align-items:center;box-sizing:border-box;border:1px solid transparent;`,

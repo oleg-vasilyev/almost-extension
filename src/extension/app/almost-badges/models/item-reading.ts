@@ -13,6 +13,7 @@ export interface ItemsFound {
   readonly seen: number;
   readonly items: readonly FoundItem[];
   readonly suspicions: readonly BadgeSuspicion[];
+  readonly askForTheBuild: (() => Promise<boolean>) | null;
 }
 
 export interface ItemReading {

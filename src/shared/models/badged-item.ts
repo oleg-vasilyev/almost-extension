@@ -5,6 +5,8 @@ export const BADGED_SLOTS = {
   offHand: "Weapon 2",
   swapMainHand: "Weapon 1 Swap",
   swapOffHand: "Weapon 2 Swap",
+  thirdSetMainHand: "Weapon 1 Set 3",
+  thirdSetOffHand: "Weapon 2 Set 3",
   helmet: "Helmet",
   bodyArmour: "Body Armour",
   gloves: "Gloves",

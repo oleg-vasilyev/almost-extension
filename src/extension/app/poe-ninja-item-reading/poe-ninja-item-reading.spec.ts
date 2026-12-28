@@ -1,29 +1,42 @@
 import { BuildPageAddressStub } from "@almost/shared/build-page-address/build-page-address.stub.ts";
-import { BADGED_ITEM_KINDS, BADGED_SLOTS } from "@almost/shared/models/badged-item.ts";
+import { BADGED_ITEM_KINDS, BADGED_SLOTS, type BadgedSlot } from "@almost/shared/models/badged-item.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FoundItem, ItemsFound } from "../almost-badges/models/item-reading.ts";
 import { BADGE_SUSPICIONS } from "../almost-badges/models/badge-suspicions.ts";
 import { A_CHARACTERS_ADDRESS } from "./models/character-address.ts";
 import { WEAPON_TAB_AREA_BY_WEAPON_AREA } from "./models/page-markup.ts";
-import { COIN_SLOTS_IN_ORDER, GEAR_SLOTS_BY_AREA, SLOTS_IN_ORDER_BY_FLASK_AREA, SWAP_SLOTS_BY_AREA } from "./models/slots-by-area.ts";
+import { COIN_SLOTS_IN_ORDER, GEAR_SLOTS_BY_AREA, SLOTS_IN_ORDER_BY_FLASK_AREA } from "./models/slots-by-area.ts";
+import { PAGE_CODE_KINDS, type PageCodeOn } from "./path-of-building-code-asking/models/page-code.ts";
 
 
 const address = new BuildPageAddressStub();
 
 vi.mock("@almost/shared/build-page-address/build-page-address.ts", () => address.module);
 
-const { POE_NINJA_ITEM_READING } = await import("./poe-ninja-item-reading.ts");
+const codeOnSpy = vi.fn<PageCodeOn>();
+
+const askSpy = vi.fn<() => Promise<boolean>>();
+
+const { poeNinjaItemReading } = await import("./poe-ninja-item-reading.ts");
 
 
 const NEVER = 0;
 
 const ONCE = 1;
 
+const SWAP_SLOTS_BY_AREA: ReadonlyMap<string, BadgedSlot> = new Map<string, BadgedSlot>([
+  ["Weapon", BADGED_SLOTS.swapMainHand],
+  ["Offhand", BADGED_SLOTS.swapOffHand],
+]);
+
+const THIRD_SET_SLOTS_BY_AREA: ReadonlyMap<string, BadgedSlot> = new Map<string, BadgedSlot>([
+  ["Weapon", BADGED_SLOTS.thirdSetMainHand],
+  ["Offhand", BADGED_SLOTS.thirdSetOffHand],
+]);
+
 const THE_SITE = "https://a-site-only-this-spec-names.test";
 
 const THE_CODE = "a-code-only-this-spec-reads";
-
-const THE_OTHER_CODE = "an-other-code-only-this-spec-types";
 
 const THE_ADDRESS = "https://a-site-only-this-spec-names.test/#an-address-the-stub-gives";
 
@@ -39,13 +52,11 @@ const THE_VAAL_HEADING = "Vaal body parts";
 
 const THE_COIN_HEADING = "Coins";
 
-const NOTHING: ItemsFound = { seen: NEVER, items: [], suspicions: [] };
+const NOTHING: ItemsFound = { seen: NEVER, items: [], suspicions: [], askForTheBuild: null };
 
 const goTo = (path: string): void => {
   window.history.pushState(null, "", path);
 };
-
-const codeInput = (value: string): string => `<input aria-label="Import code for Path of Building" value="${value}" readonly>`;
 
 const gearTile = (area: string, style = `grid-area: ${area}`): string => `<div class="group" id="tile-${area}" style="${style}"></div>`;
 
@@ -59,6 +70,12 @@ const tabsAt = (tabsArea: string, shown: "I" | "II", textOfTwo = "II"): string =
 
 const tabsOf = (weaponArea: string, shown: "I" | "II", textOfTwo = "II"): string =>
   tabsAt(WEAPON_TAB_AREA_BY_WEAPON_AREA.get(weaponArea) ?? "", shown, textOfTwo);
+
+const threeTabsOf = (weaponArea: string, shown: string): string => {
+  const tabs = ["I", "II", "III"].map((tab) => `<div class="${tab === shown ? "" : "opacity-35"}">${tab}</div>`).join("");
+
+  return `<div style="grid-area: ${WEAPON_TAB_AREA_BY_WEAPON_AREA.get(weaponArea) ?? ""}">${tabs}</div>`;
+};
 
 const bothTabs = (shown: "I" | "II"): string[] => [...WEAPON_TAB_AREA_BY_WEAPON_AREA.keys()].map((area) => tabsOf(area, shown));
 
@@ -82,7 +99,7 @@ const pageOf = (...parts: string[]): void => {
   document.body.innerHTML = parts.join("");
 };
 
-const find = (): ItemsFound => POE_NINJA_ITEM_READING.itemsIn(window, THE_SITE);
+const find = (): ItemsFound => poeNinjaItemReading(codeOnSpy).itemsIn(window, THE_SITE);
 
 const keysOf = (found: ItemsFound): string[] => found.items.map((item) => item.key);
 
@@ -106,10 +123,12 @@ const firstOf = (found: ItemsFound): FoundItem => {
   return item;
 };
 
-describe("POE_NINJA_ITEM_READING", () => {
+describe("poeNinjaItemReading", () => {
   beforeEach(() => {
     address.buildPageAddressForSpy.mockClear();
     address.addressIs(THE_ADDRESS);
+    codeOnSpy.mockReset();
+    codeOnSpy.mockReturnValue({ kind: PAGE_CODE_KINDS.given, code: THE_CODE });
     document.body.replaceChildren();
     goTo(A_CHARACTER);
   });
@@ -120,42 +139,37 @@ describe("POE_NINJA_ITEM_READING", () => {
 
   describe("itemPages", () => {
     it("is the characters' address alone, which the badge's page check reads, so a shared build's page with no item raises nothing", () => {
-      expect(POE_NINJA_ITEM_READING.itemPages).toBe(A_CHARACTERS_ADDRESS);
+      expect(poeNinjaItemReading(codeOnSpy).itemPages).toBe(A_CHARACTERS_ADDRESS);
     });
   });
 
   describe("noItemSuspicion", () => {
     it("is the suspicion of a page left with no item seen", () => {
-      expect(POE_NINJA_ITEM_READING.noItemSuspicion).toBe(BADGE_SUSPICIONS.noItemSeen);
+      expect(poeNinjaItemReading(codeOnSpy).noItemSuspicion).toBe(BADGE_SUSPICIONS.noItemSeen);
     });
   });
 
   describe("itemsIn", () => {
     describe("where nothing is read", () => {
       it.each(["/poe2/builds/a-league-only-this-spec-names", "/poe2/pob", "/poe2/pob/a1b2c/an-extra-part", "/poe2/builds/a-league/character/an-account"])(
-        "finds nothing on %s, though the page holds a code and a tile",
+        "finds nothing on %s, though the page holds a tile",
         (path) => {
-          pageOf(codeInput(THE_CODE), equipment(gearTile("Helm")));
+          pageOf(equipment(gearTile("Helm")));
           goTo(path);
 
           expect(find()).toEqual(NOTHING);
         },
       );
 
-      it("finds nothing on a character's page with no code field", () => {
+      it("finds nothing on a character's page whose code has no address to ask it at, so no badge is drawn that could open nothing", () => {
+        codeOnSpy.mockReturnValue({ kind: PAGE_CODE_KINDS.nowhere });
         pageOf(equipment(gearTile("Helm")), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
 
         expect(find()).toEqual(NOTHING);
       });
 
-      it("finds nothing on a character's page whose code field is empty", () => {
-        pageOf(codeInput(""), equipment(gearTile("Helm")), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
-
-        expect(find()).toEqual(NOTHING);
-      });
-
       it("finds no item, and says no suspicion itself, on a page with a code and nothing else", () => {
-        pageOf(codeInput(THE_CODE));
+        pageOf();
 
         expect(find()).toEqual(NOTHING);
       });
@@ -163,7 +177,7 @@ describe("POE_NINJA_ITEM_READING", () => {
 
     describe("the gear", () => {
       it.each([...GEAR_SLOTS_BY_AREA])("reads the %s area as the slot %s, in its own tile", (area, slot) => {
-        pageOf(codeInput(THE_CODE), equipment(gearTile(area)));
+        pageOf(equipment(gearTile(area)));
 
         const found = find();
 
@@ -173,7 +187,7 @@ describe("POE_NINJA_ITEM_READING", () => {
       });
 
       it("reads every slot of the table once, each from a tile of its own", () => {
-        pageOf(codeInput(THE_CODE), equipment(...[...GEAR_SLOTS_BY_AREA.keys()].map((area) => gearTile(area))));
+        pageOf(equipment(...[...GEAR_SLOTS_BY_AREA.keys()].map((area) => gearTile(area))));
 
         const keys = keysOf(find());
 
@@ -182,31 +196,31 @@ describe("POE_NINJA_ITEM_READING", () => {
       });
 
       it("skips an empty frame, which has the area and no group", () => {
-        pageOf(codeInput(THE_CODE), equipment(emptyFrame("Ring3"), gearTile("Helm")));
+        pageOf(equipment(emptyFrame("Ring3"), gearTile("Helm")));
 
         expect(tilesOf(find())).toEqual(["tile-Helm"]);
       });
 
       it("skips a tile placed at an area the table does not know", () => {
-        pageOf(codeInput(THE_CODE), equipment(gearTile("AnAreaOnlyThisSpecNames"), gearTile("Helm")));
+        pageOf(equipment(gearTile("AnAreaOnlyThisSpecNames"), gearTile("Helm")));
 
         expect(tilesOf(find())).toEqual(["tile-Helm"]);
       });
 
       it("reads the area from a style holding other declarations around it", () => {
-        pageOf(codeInput(THE_CODE), equipment(gearTile("Helm", "margin: 0; grid-area:Helm; width: 5px")));
+        pageOf(equipment(gearTile("Helm", "margin: 0; grid-area:Helm; width: 5px")));
 
         expect(tilesOf(find())).toEqual(["tile-Helm"]);
       });
 
       it("does not read a tile that is not a child of the grid", () => {
-        pageOf(codeInput(THE_CODE), equipment(`<div>${gearTile("Helm")}</div>`));
+        pageOf(equipment(`<div>${gearTile("Helm")}</div>`));
 
         expect(find()).toEqual(NOTHING);
       });
 
       it("reads nothing from a page with no grid, and still reads its jewels", () => {
-        pageOf(codeInput(THE_CODE), gearTile("Helm"), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
+        pageOf(gearTile("Helm"), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
 
         expect(keysOf(find())).toEqual([jewelKey("A Jewel")]);
       });
@@ -214,13 +228,13 @@ describe("POE_NINJA_ITEM_READING", () => {
 
     describe("the weapon tabs", () => {
       it.each([...SWAP_SLOTS_BY_AREA])("reads the %s area as the swap slot %s when tab II is shown", (area, swapSlot) => {
-        pageOf(codeInput(THE_CODE), equipment(...bothTabs("II"), gearTile(area)));
+        pageOf(equipment(...bothTabs("II"), gearTile(area)));
 
         expect(keysOf(find())).toEqual([slotKey(swapSlot)]);
       });
 
       it.each([...SWAP_SLOTS_BY_AREA.keys()])("reads the %s area as its own slot when tab I is shown", (area) => {
-        pageOf(codeInput(THE_CODE), equipment(...bothTabs("I"), gearTile(area)));
+        pageOf(equipment(...bothTabs("I"), gearTile(area)));
 
         expect(keysOf(find())).toEqual([ownSlotOf(area)]);
       });
@@ -228,19 +242,19 @@ describe("POE_NINJA_ITEM_READING", () => {
       it.each([...SWAP_SLOTS_BY_AREA.keys()])("reads the %s area from its own tab group, and not from the other area's", (area) => {
         const otherAreas = [...WEAPON_TAB_AREA_BY_WEAPON_AREA.keys()].filter((other) => other !== area);
 
-        pageOf(codeInput(THE_CODE), equipment(tabsOf(area, "II"), ...otherAreas.map((other) => tabsOf(other, "I")), gearTile(area)));
+        pageOf(equipment(tabsOf(area, "II"), ...otherAreas.map((other) => tabsOf(other, "I")), gearTile(area)));
 
         expect(keysOf(find())).toEqual([swapSlotOf(area)]);
       });
 
       it("reads the Offhand as its swap slot and the Weapon as its own when OTab shows II and WTab shows I", () => {
-        pageOf(codeInput(THE_CODE), equipment(tabsOf("Weapon", "I"), tabsOf("Offhand", "II"), gearTile("Weapon"), gearTile("Offhand")));
+        pageOf(equipment(tabsOf("Weapon", "I"), tabsOf("Offhand", "II"), gearTile("Weapon"), gearTile("Offhand")));
 
         expect(keysOf(find())).toEqual([ownSlotOf("Weapon"), swapSlotOf("Offhand")]);
       });
 
       it("reads the Weapon as its swap slot and the Offhand as its own when WTab shows II and OTab shows I", () => {
-        pageOf(codeInput(THE_CODE), equipment(tabsOf("Weapon", "II"), tabsOf("Offhand", "I"), gearTile("Weapon"), gearTile("Offhand")));
+        pageOf(equipment(tabsOf("Weapon", "II"), tabsOf("Offhand", "I"), gearTile("Weapon"), gearTile("Offhand")));
 
         expect(keysOf(find())).toEqual([swapSlotOf("Weapon"), ownSlotOf("Offhand")]);
       });
@@ -248,31 +262,43 @@ describe("POE_NINJA_ITEM_READING", () => {
       it.each([...SWAP_SLOTS_BY_AREA.keys()])("reads the %s area as its own slot when the page has the other area's tabs and not its own", (area) => {
         const otherAreas = [...WEAPON_TAB_AREA_BY_WEAPON_AREA.keys()].filter((other) => other !== area);
 
-        pageOf(codeInput(THE_CODE), equipment(...otherAreas.map((other) => tabsOf(other, "II")), gearTile(area)));
+        pageOf(equipment(...otherAreas.map((other) => tabsOf(other, "II")), gearTile(area)));
 
         expect(keysOf(find())).toEqual([ownSlotOf(area)]);
       });
 
       it("reads the weapons as their own slots when the page has no tabs", () => {
-        pageOf(codeInput(THE_CODE), equipment(gearTile("Weapon"), gearTile("Offhand")));
+        pageOf(equipment(gearTile("Weapon"), gearTile("Offhand")));
 
         expect(keysOf(find())).toEqual([slotKey(GEAR_SLOTS_BY_AREA.get("Weapon") ?? ""), slotKey(GEAR_SLOTS_BY_AREA.get("Offhand") ?? "")]);
       });
 
+      it.each([...THIRD_SET_SLOTS_BY_AREA])("reads the %s area as the third set's slot %s when tab III is shown", (area, slot) => {
+        pageOf(equipment(threeTabsOf(area, "III"), gearTile(area)));
+
+        expect(keysOf(find())).toEqual([slotKey(slot)]);
+      });
+
+      it.each([...SWAP_SLOTS_BY_AREA.keys()])("does not read the %s area's tabs I and II, held in one box, as a tab III", (area) => {
+        pageOf(equipment(`<div style="grid-area: ${WEAPON_TAB_AREA_BY_WEAPON_AREA.get(area) ?? ""}"><div><div>I</div><div class="opacity-35">II</div></div></div>`, gearTile(area)));
+
+        expect(keysOf(find())).toEqual([ownSlotOf(area)]);
+      });
+
       it("leaves a slot with no swap its own when tab II is shown", () => {
-        pageOf(codeInput(THE_CODE), equipment(...bothTabs("II"), gearTile("Helm"), gearTile("Weapon")));
+        pageOf(equipment(...bothTabs("II"), gearTile("Helm"), gearTile("Weapon")));
 
         expect(keysOf(find())).toEqual([ownSlotOf("Helm"), swapSlotOf("Weapon")]);
       });
 
       it.each([...SWAP_SLOTS_BY_AREA.keys()])("finds tab II of the %s area by its text with the page's whitespace collapsed", (area) => {
-        pageOf(codeInput(THE_CODE), equipment(tabsOf(area, "II", "\n   II \n"), gearTile(area)));
+        pageOf(equipment(tabsOf(area, "II", "\n   II \n"), gearTile(area)));
 
         expect(keysOf(find())).toEqual([swapSlotOf(area)]);
       });
 
       it.each([...SWAP_SLOTS_BY_AREA.keys()])("does not take a div placed elsewhere for the tabs of the %s area", (area) => {
-        pageOf(codeInput(THE_CODE), equipment(tabsAt("AnAreaOnlyThisSpecNames", "II"), gearTile(area)));
+        pageOf(equipment(tabsAt("AnAreaOnlyThisSpecNames", "II"), gearTile(area)));
 
         expect(keysOf(find())).toEqual([ownSlotOf(area)]);
       });
@@ -280,7 +306,7 @@ describe("POE_NINJA_ITEM_READING", () => {
 
     describe("the flasks and charms", () => {
       it.each([...SLOTS_IN_ORDER_BY_FLASK_AREA])("reads the tiles of the %s part as %j, in order", (area, slots) => {
-        pageOf(codeInput(THE_CODE), equipment(flaskPart(area, slots.length)));
+        pageOf(equipment(flaskPart(area, slots.length)));
 
         const found = find();
 
@@ -290,14 +316,13 @@ describe("POE_NINJA_ITEM_READING", () => {
       });
 
       it.each([...SLOTS_IN_ORDER_BY_FLASK_AREA])("skips the tiles of the %s part past its slots", (area, slots) => {
-        pageOf(codeInput(THE_CODE), equipment(flaskPart(area, slots.length + ONCE)));
+        pageOf(equipment(flaskPart(area, slots.length + ONCE)));
 
         expect(keysOf(find())).toEqual(slots.map(slotKey));
       });
 
       it("reads every slot of the table once across the parts", () => {
         pageOf(
-          codeInput(THE_CODE),
           equipment(...[...SLOTS_IN_ORDER_BY_FLASK_AREA].map(([area, slots]) => flaskPart(area, slots.length))),
         );
 
@@ -307,7 +332,7 @@ describe("POE_NINJA_ITEM_READING", () => {
       });
 
       it("reads a part that holds fewer tiles than it has slots", () => {
-        pageOf(codeInput(THE_CODE), equipment(flaskPart("Charms", ONCE)));
+        pageOf(equipment(flaskPart("Charms", ONCE)));
 
         expect(keysOf(find())).toEqual([slotKey(SLOTS_IN_ORDER_BY_FLASK_AREA.get("Charms")?.[NEVER] ?? "")]);
       });
@@ -316,7 +341,6 @@ describe("POE_NINJA_ITEM_READING", () => {
     describe("the jewels", () => {
       it("reads each card under Base Jewels from its tile and its label, out of the Tab order", () => {
         pageOf(
-          codeInput(THE_CODE),
           sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "From Nothing Diamond"), cardOfASection("jewel-2", "Sol Eye Time-Lost Sapphire")),
         );
 
@@ -328,32 +352,31 @@ describe("POE_NINJA_ITEM_READING", () => {
       });
 
       it("takes a card's label from its last child, whatever lies between", () => {
-        pageOf(codeInput(THE_CODE), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
+        pageOf(sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
 
         expect(keysOf(find())).toEqual([jewelKey("A Jewel")]);
       });
 
       it("skips a card with no label", () => {
-        pageOf(codeInput(THE_CODE), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", null), cardOfASection("jewel-2", "A Jewel")));
+        pageOf(sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", null), cardOfASection("jewel-2", "A Jewel")));
 
         expect(tilesOf(find())).toEqual(["jewel-2"]);
       });
 
       it("skips a card whose label is only whitespace", () => {
-        pageOf(codeInput(THE_CODE), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", " \n  "), cardOfASection("jewel-2", "A Jewel")));
+        pageOf(sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", " \n  "), cardOfASection("jewel-2", "A Jewel")));
 
         expect(tilesOf(find())).toEqual(["jewel-2"]);
       });
 
       it("collapses the whitespace of a label into single spaces", () => {
-        pageOf(codeInput(THE_CODE), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "\n  Sol Eye \n   Time-Lost   Sapphire  ")));
+        pageOf(sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "\n  Sol Eye \n   Time-Lost   Sapphire  ")));
 
         expect(keysOf(find())).toEqual([jewelKey("Sol Eye Time-Lost Sapphire")]);
       });
 
       it("finds the heading by its text, with its whitespace collapsed, though another h3 comes first", () => {
         pageOf(
-          codeInput(THE_CODE),
           sectionOfCards(THE_VAAL_HEADING, cardOfASection("vaal-1", "A Vaal Part")),
           sectionOfCards("\n  Base   Jewels ", cardOfASection("jewel-1", "A Jewel")),
         );
@@ -363,7 +386,6 @@ describe("POE_NINJA_ITEM_READING", () => {
 
       it("does not read the cards of the Vaal body parts, which come after", () => {
         pageOf(
-          codeInput(THE_CODE),
           sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")),
           sectionOfCards(THE_VAAL_HEADING, cardOfASection("vaal-1", "A Vaal Part")),
         );
@@ -372,7 +394,7 @@ describe("POE_NINJA_ITEM_READING", () => {
       });
 
       it("reads no jewel from a page with no Base Jewels heading", () => {
-        pageOf(codeInput(THE_CODE), sectionOfCards(THE_VAAL_HEADING, cardOfASection("vaal-1", "A Vaal Part")));
+        pageOf(sectionOfCards(THE_VAAL_HEADING, cardOfASection("vaal-1", "A Vaal Part")));
 
         expect(find()).toEqual(NOTHING);
       });
@@ -380,7 +402,7 @@ describe("POE_NINJA_ITEM_READING", () => {
 
     describe("the coins", () => {
       it("reads each card under Coins as the coin slot of its place, out of the Tab order", () => {
-        pageOf(codeInput(THE_CODE), sectionOfCards(THE_COIN_HEADING, cardOfASection("coin-1", "Slink Away"), cardOfASection("coin-2", "Shademaster")));
+        pageOf(sectionOfCards(THE_COIN_HEADING, cardOfASection("coin-1", "Slink Away"), cardOfASection("coin-2", "Shademaster")));
 
         const found = find();
 
@@ -390,7 +412,7 @@ describe("POE_NINJA_ITEM_READING", () => {
       });
 
       it("skips a card with no label, the next card keeping the slot of its own place", () => {
-        pageOf(codeInput(THE_CODE), sectionOfCards(THE_COIN_HEADING, cardOfASection("coin-1", null), cardOfASection("coin-2", "Shademaster")));
+        pageOf(sectionOfCards(THE_COIN_HEADING, cardOfASection("coin-1", null), cardOfASection("coin-2", "Shademaster")));
 
         const found = find();
 
@@ -401,13 +423,13 @@ describe("POE_NINJA_ITEM_READING", () => {
       it("skips a card past the coin slots", () => {
         const oneTooMany = Array.from({ length: COIN_SLOTS_IN_ORDER.length + ONCE }, (_, index) => cardOfASection(`coin-${index}`, "A Coin"));
 
-        pageOf(codeInput(THE_CODE), sectionOfCards(THE_COIN_HEADING, ...oneTooMany));
+        pageOf(sectionOfCards(THE_COIN_HEADING, ...oneTooMany));
 
         expect(find().items).toHaveLength(COIN_SLOTS_IN_ORDER.length);
       });
 
       it("reads no coin as a jewel, nor a jewel as a coin", () => {
-        pageOf(codeInput(THE_CODE), sectionOfCards(THE_COIN_HEADING, cardOfASection("coin-1", "Slink Away")), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
+        pageOf(sectionOfCards(THE_COIN_HEADING, cardOfASection("coin-1", "Slink Away")), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
 
         expect(keysOf(find())).toEqual([slotKey(BADGED_SLOTS.firstCoin), jewelKey("A Jewel")]);
       });
@@ -416,7 +438,6 @@ describe("POE_NINJA_ITEM_READING", () => {
     describe("the whole page", () => {
       it("lists the gear first, then the flasks and charms, then the coins, then the jewels", () => {
         pageOf(
-          codeInput(THE_CODE),
           equipment(flaskPart("LifeFlask", ONCE), gearTile("Helm"), ...bothTabs("I"), gearTile("Boots")),
           sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")),
           sectionOfCards(THE_COIN_HEADING, cardOfASection("coin-1", "A Coin")),
@@ -431,7 +452,6 @@ describe("POE_NINJA_ITEM_READING", () => {
 
       it("counts the items found as the items seen, not the tiles it looked at", () => {
         pageOf(
-          codeInput(THE_CODE),
           equipment(
             gearTile("Helm"),
             gearTile("AnAreaOnlyThisSpecNames"),
@@ -448,13 +468,13 @@ describe("POE_NINJA_ITEM_READING", () => {
       });
 
       it("sees no item on a page whose tiles all go unread", () => {
-        pageOf(codeInput(THE_CODE), equipment(gearTile("AnAreaOnlyThisSpecNames")), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", null)));
+        pageOf(equipment(gearTile("AnAreaOnlyThisSpecNames")), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", null)));
 
         expect(find().seen).toBe(NEVER);
       });
 
       it.each([A_SHARED_BUILD, `${A_SHARED_BUILD}/`])("reads a shared build's page at %s as it reads a character's", (path) => {
-        pageOf(codeInput(THE_CODE), equipment(gearTile("Helm"), flaskPart("LifeFlask", ONCE)), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
+        pageOf(equipment(gearTile("Helm"), flaskPart("LifeFlask", ONCE)), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
         goTo(path);
 
         expect(keysOf(find())).toEqual([ownSlotOf("Helm"), slotKey(SLOTS_IN_ORDER_BY_FLASK_AREA.get("LifeFlask")?.[NEVER] ?? ""), jewelKey("A Jewel")]);
@@ -463,7 +483,7 @@ describe("POE_NINJA_ITEM_READING", () => {
 
     describe("an item's address", () => {
       it("is written only when asked for", () => {
-        pageOf(codeInput(THE_CODE), equipment(gearTile("Helm")));
+        pageOf(equipment(gearTile("Helm")));
 
         find();
 
@@ -471,7 +491,7 @@ describe("POE_NINJA_ITEM_READING", () => {
       });
 
       it("hands the site, the code and the slot to the shared module, and answers what it writes", () => {
-        pageOf(codeInput(THE_CODE), equipment(gearTile("Helm")));
+        pageOf(equipment(gearTile("Helm")));
 
         const written = firstOf(find()).address();
 
@@ -484,7 +504,7 @@ describe("POE_NINJA_ITEM_READING", () => {
       });
 
       it("hands a jewel's label as the item", () => {
-        pageOf(codeInput(THE_CODE), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A  Jewel  Label")));
+        pageOf(sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A  Jewel  Label")));
 
         firstOf(find()).address();
 
@@ -495,7 +515,7 @@ describe("POE_NINJA_ITEM_READING", () => {
       });
 
       it.each([...SWAP_SLOTS_BY_AREA])("hands the swap slot of the %s area when its tab II was shown as it was found", (area, swapSlot) => {
-        pageOf(codeInput(THE_CODE), equipment(...bothTabs("II"), gearTile(area)));
+        pageOf(equipment(...bothTabs("II"), gearTile(area)));
 
         firstOf(find()).address();
 
@@ -505,37 +525,42 @@ describe("POE_NINJA_ITEM_READING", () => {
         });
       });
 
-      it("reads the code again when it is asked for", () => {
-        pageOf(codeInput(THE_CODE), equipment(gearTile("Helm")));
+      it("is the site's own while the code is not asked for yet, and the item's once it is given", () => {
+        codeOnSpy.mockReturnValue({ kind: PAGE_CODE_KINDS.notAsked, ask: askSpy });
+        pageOf(equipment(gearTile("Helm")));
 
         const item = firstOf(find());
 
-        document.querySelector<HTMLInputElement>("input")?.setAttribute("value", THE_OTHER_CODE);
-        item.address();
+        expect(item.address()).toBe(THE_SITE);
+        expect(address.buildPageAddressForSpy).not.toHaveBeenCalled();
 
-        expect(address.buildPageAddressForSpy).toHaveBeenCalledWith(THE_SITE, expect.objectContaining({ code: THE_OTHER_CODE }));
+        codeOnSpy.mockReturnValue({ kind: PAGE_CODE_KINDS.given, code: THE_CODE });
+
+        expect(item.address()).toBe(THE_ADDRESS);
+      });
+    });
+
+    describe("asking for the build", () => {
+      it("hands over the code's own ask, never calling it, while the code is not asked for yet", () => {
+        codeOnSpy.mockReturnValue({ kind: PAGE_CODE_KINDS.notAsked, ask: askSpy });
+        pageOf(equipment(gearTile("Helm")));
+
+        expect(find().askForTheBuild).toBe(askSpy);
+        expect(askSpy).not.toHaveBeenCalled();
       });
 
-      it("falls back to the code read when the item was found, once the field is emptied", () => {
-        pageOf(codeInput(THE_CODE), equipment(gearTile("Helm")));
+      it("hands over nothing to ask once the code is given", () => {
+        pageOf(equipment(gearTile("Helm")));
 
-        const item = firstOf(find());
-
-        document.querySelector<HTMLInputElement>("input")?.setAttribute("value", "");
-        item.address();
-
-        expect(address.buildPageAddressForSpy).toHaveBeenCalledWith(THE_SITE, expect.objectContaining({ code: THE_CODE }));
+        expect(find().askForTheBuild).toBeNull();
       });
 
-      it("falls back to the code read when the item was found, once the field is gone", () => {
-        pageOf(codeInput(THE_CODE), equipment(gearTile("Helm")));
+      it("reads the code of the page it was handed", () => {
+        pageOf(equipment(gearTile("Helm")));
 
-        const item = firstOf(find());
+        find();
 
-        document.querySelector("input")?.remove();
-        item.address();
-
-        expect(address.buildPageAddressForSpy).toHaveBeenCalledWith(THE_SITE, expect.objectContaining({ code: THE_CODE }));
+        expect(codeOnSpy).toHaveBeenCalledWith(window);
       });
     });
   });

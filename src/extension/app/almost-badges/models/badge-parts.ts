@@ -1,6 +1,7 @@
 export const BADGE_CLASSES = {
   badge: "almost-guide-badge",
   roomy: "almost-guide-badge-roomy",
+  asking: "almost-guide-badge-asking",
   pill: "almost-guide-badge-pill",
   icon: "almost-guide-badge-icon",
   letter: "almost-guide-badge-letter",

@@ -15,9 +15,21 @@ export const GEAR_SLOTS_BY_AREA: ReadonlyMap<string, BadgedSlot> = new Map<strin
   ["Belt", BADGED_SLOTS.belt],
 ]);
 
-export const SWAP_SLOTS_BY_AREA: ReadonlyMap<string, BadgedSlot> = new Map<string, BadgedSlot>([
-  ["Weapon", BADGED_SLOTS.swapMainHand],
-  ["Offhand", BADGED_SLOTS.swapOffHand],
+export const SLOTS_BY_AREA_BY_WEAPON_TAB: ReadonlyMap<string, ReadonlyMap<string, BadgedSlot>> = new Map([
+  [
+    "II",
+    new Map<string, BadgedSlot>([
+      ["Weapon", BADGED_SLOTS.swapMainHand],
+      ["Offhand", BADGED_SLOTS.swapOffHand],
+    ]),
+  ],
+  [
+    "III",
+    new Map<string, BadgedSlot>([
+      ["Weapon", BADGED_SLOTS.thirdSetMainHand],
+      ["Offhand", BADGED_SLOTS.thirdSetOffHand],
+    ]),
+  ],
 ]);
 
 export const SLOTS_IN_ORDER_BY_FLASK_AREA: ReadonlyMap<string, readonly BadgedSlot[]> = new Map<string, readonly BadgedSlot[]>([

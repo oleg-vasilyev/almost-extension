@@ -15,6 +15,10 @@ export interface ExtensionCopy {
   readonly openInAlmost: string;
   readonly badgeWordAfterItsA: string;
   readonly badgeTooltip: string;
+  readonly badgeOpening: string;
+  readonly badgeOpeningTooltip: string;
+  readonly badgeNoBuild: string;
+  readonly badgeNoBuildTooltip: string;
   readonly badgeHostNames: Readonly<Record<BadgeHostKey, string>>;
   readonly badgeToggleName: (hostName: string) => string;
   readonly badgeToggleStateWords: Readonly<Record<BadgeToggleState, string>>;
@@ -28,6 +32,10 @@ export const ENGLISH_EXTENSION_COPY = {
   openInAlmost: "Open in Almost to see items like this one for sale, closest or strongest for the build first, cheapest last",
   badgeWordAfterItsA: "lmost",
   badgeTooltip: "Find on Almost",
+  badgeOpening: "Opening in Almost…",
+  badgeOpeningTooltip: "Opening…",
+  badgeNoBuild: "poe.ninja gave no code for this build. Click to try again.",
+  badgeNoBuildTooltip: "Failed. Retry?",
   badgeHostNames: { mobalytics: "mobalytics.gg", poeNinja: "poe.ninja" },
   badgeToggleName: (hostName) => `Almost badge for ${hostName}`,
   badgeToggleStateWords: { on: "On", off: "Off", requesting: "Asking" },

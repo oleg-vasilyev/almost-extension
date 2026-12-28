@@ -12,7 +12,8 @@ import {
   WEAPON_TAB_AREA_BY_WEAPON_AREA,
 } from "./models/page-markup.ts";
 import { A_SHARED_BUILDS_ADDRESS } from "./models/shared-build-address.ts";
-import { COIN_SLOTS_IN_ORDER, GEAR_SLOTS_BY_AREA, SLOTS_IN_ORDER_BY_FLASK_AREA, SWAP_SLOTS_BY_AREA } from "./models/slots-by-area.ts";
+import { COIN_SLOTS_IN_ORDER, GEAR_SLOTS_BY_AREA, SLOTS_BY_AREA_BY_WEAPON_TAB, SLOTS_IN_ORDER_BY_FLASK_AREA } from "./models/slots-by-area.ts";
+import { PAGE_CODE_KINDS, type PageCode, type PageCodeOn } from "./path-of-building-code-asking/models/page-code.ts";
 
 
 interface TileRead {
@@ -21,37 +22,38 @@ interface TileRead {
   readonly inTabOrder: boolean;
 }
 
-export const POE_NINJA_ITEM_READING: ItemReading = {
-  itemsIn: (view, site) => itemsOnAPage(view, site),
+export const poeNinjaItemReading = (codeOn: PageCodeOn): ItemReading => ({
+  itemsIn: (view, site) => itemsOnAPage(view, site, codeOn),
   itemPages: A_CHARACTERS_ADDRESS,
   noItemSuspicion: BADGE_SUSPICIONS.noItemSeen,
-};
+});
 
-const NOTHING_FOUND: ItemsFound = { seen: 0, items: [], suspicions: [] };
-
-const NO_CODE = "";
+const NOTHING_FOUND: ItemsFound = { seen: 0, items: [], suspicions: [], askForTheBuild: null };
 
 const NO_LABEL = "";
 
 const NO_AREA = "";
 
-const itemsOnAPage = (view: PageWindow, site: string): ItemsFound => {
+const itemsOnAPage = (view: PageWindow, site: string, codeOn: PageCodeOn): ItemsFound => {
   const page = view.document;
-  const code = codeOn(page);
 
-  if (!holdsItems(view.location.pathname) || code === NO_CODE) {
+  if (!holdsItems(view.location.pathname)) {
+    return NOTHING_FOUND;
+  }
+
+  const code = codeOn(view);
+
+  if (code.kind === PAGE_CODE_KINDS.nowhere) {
     return NOTHING_FOUND;
   }
 
   const tiles = [...equipmentTilesOn(page), ...coinTilesOn(page), ...jewelTilesOn(page)];
-  const items = tiles.flatMap((read) => foundItemOf(read, page, site, code));
+  const items = tiles.flatMap((read) => foundItemOf(read, (item) => addressOf(site, item, codeOn(view))));
 
-  return { seen: items.length, items, suspicions: [] };
+  return { seen: items.length, items, suspicions: [], askForTheBuild: code.kind === PAGE_CODE_KINDS.notAsked ? code.ask : null };
 };
 
 const holdsItems = (pathname: string): boolean => A_CHARACTERS_ADDRESS.test(pathname) || A_SHARED_BUILDS_ADDRESS.test(pathname);
-
-const codeOn = (page: Document): string => page.querySelector<HTMLInputElement>(PAGE_SELECTORS.code)?.value ?? NO_CODE;
 
 const equipmentTilesOn = (page: Document): TileRead[] => {
   const equipment = page.querySelector<HTMLElement>(PAGE_SELECTORS.equipment);
@@ -62,29 +64,23 @@ const equipmentTilesOn = (page: Document): TileRead[] => {
 const gearTilesIn = (equipment: HTMLElement): TileRead[] =>
   childrenOf(equipment)
     .filter((child) => child.classList.contains(PAGE_CLASSES.tile))
-    .map((tile) => slotTileRead(tile, gearSlotOf(areaOf(tile), swapIsShownFor(areaOf(tile), equipment))))
+    .map((tile) => slotTileRead(tile, gearSlotOf(areaOf(tile), equipment)))
     .filter((read) => read.item !== null);
 
-const gearSlotOf = (area: string, swapShown: boolean): string | null => {
-  const swapSlot = swapShown ? (SWAP_SLOTS_BY_AREA.get(area) ?? null) : null;
-
-  return swapSlot ?? GEAR_SLOTS_BY_AREA.get(area) ?? null;
-};
-
-const swapIsShownFor = (area: string, equipment: HTMLElement): boolean => {
+const gearSlotOf = (area: string, equipment: HTMLElement): string | null => {
   const tabsArea = WEAPON_TAB_AREA_BY_WEAPON_AREA.get(area) ?? null;
+  const slotsUnderATab = tabsArea === null ? null : slotsUnderTheTabShownIn(equipment, tabsArea);
 
-  return tabsArea !== null && tabTwoIsShownIn(equipment, tabsArea);
+  return slotsUnderATab?.get(area) ?? GEAR_SLOTS_BY_AREA.get(area) ?? null;
 };
 
-const tabTwoIsShownIn = (equipment: HTMLElement, tabsArea: string): boolean => {
+const slotsUnderTheTabShownIn = (equipment: HTMLElement, tabsArea: string): ReadonlyMap<string, string> | null => {
   const tabs = childrenOf(equipment).find((child) => areaOf(child) === tabsArea) ?? null;
-  const tabTwo =
-    [...(tabs?.querySelectorAll<HTMLElement>(PAGE_SELECTORS.weaponTabs) ?? [])].find(
-      (tab) => textOf(tab) === PAGE_TEXTS.weaponTabTwo,
-    ) ?? null;
+  const [shown = null] = [...(tabs?.querySelectorAll<HTMLElement>(PAGE_SELECTORS.weaponTabs) ?? [])]
+    .filter((tab) => tab.querySelector(PAGE_SELECTORS.weaponTabs) === null && !tab.classList.contains(PAGE_CLASSES.dimmedTab))
+    .flatMap((tab) => SLOTS_BY_AREA_BY_WEAPON_TAB.get(textOf(tab)) ?? []);
 
-  return tabTwo !== null && !tabTwo.classList.contains(PAGE_CLASSES.dimmedTab);
+  return shown;
 };
 
 const flaskAndCharmTilesIn = (equipment: HTMLElement): TileRead[] =>
@@ -132,8 +128,8 @@ const cardsOfTheSection = (page: Document, headingText: string): HTMLElement[] =
   return [...(heading?.parentElement?.querySelectorAll<HTMLElement>(PAGE_SELECTORS.cardsOfASection) ?? [])];
 };
 
-const foundItemOf = ({ tile, item, inTabOrder }: TileRead, page: Document, site: string, codeWhenFound: string): FoundItem[] =>
-  item === null ? [] : [{ tile, key: keyOf(item), address: () => addressOf(page, site, item, codeWhenFound), inTabOrder }];
+const foundItemOf = ({ tile, item, inTabOrder }: TileRead, addressFor: (item: BadgedItem) => string): FoundItem[] =>
+  item === null ? [] : [{ tile, key: keyOf(item), address: () => addressFor(item), inTabOrder }];
 
 const keyOf = (item: BadgedItem): string => {
   switch (item.kind) {
@@ -144,10 +140,14 @@ const keyOf = (item: BadgedItem): string => {
   }
 };
 
-const addressOf = (page: Document, site: string, item: BadgedItem, codeWhenFound: string): string => {
-  const codeNow = codeOn(page);
-
-  return buildPageAddressFor(site, { code: codeNow === NO_CODE ? codeWhenFound : codeNow, item });
+const addressOf = (site: string, item: BadgedItem, code: PageCode): string => {
+  switch (code.kind) {
+    case PAGE_CODE_KINDS.given:
+      return buildPageAddressFor(site, { code: code.code, item });
+    case PAGE_CODE_KINDS.notAsked:
+    case PAGE_CODE_KINDS.nowhere:
+      return site;
+  }
 };
 
 const childrenOf = (part: HTMLElement): HTMLElement[] => [...part.querySelectorAll<HTMLElement>(PAGE_SELECTORS.childrenOfAPart)];

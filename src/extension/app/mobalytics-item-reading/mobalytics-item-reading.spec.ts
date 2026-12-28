@@ -153,6 +153,7 @@ describe("MOBALYTICS_ITEM_READING", () => {
           seen: ONCE,
           items: [{ tile, key: A_RARES_LINK, address: expect.any(Function), inTabOrder: true }],
           suspicions: [],
+          askForTheBuild: null,
         });
         expect(found.items[NEVER]?.tile).toBe(tile);
       });
@@ -163,7 +164,7 @@ describe("MOBALYTICS_ITEM_READING", () => {
       ])("gives the tile, the link and the tab order, for a link that packs its query into its path %s", (_case, href) => {
         const tile = tileOf(href);
 
-        expect(readOn(tile)).toEqual({ seen: ONCE, items: [{ tile, key: href, address: expect.any(Function), inTabOrder: true }], suspicions: [] });
+        expect(readOn(tile)).toEqual({ seen: ONCE, items: [{ tile, key: href, address: expect.any(Function), inTabOrder: true }], suspicions: [], askForTheBuild: null });
       });
 
       it("gives each item its own tile and its own link", () => {
@@ -240,14 +241,14 @@ describe("MOBALYTICS_ITEM_READING", () => {
       it("gives no item and raises noTile, when the page holds no picture above the link", () => {
         const found = readOn(bareOf(A_RARES_LINK));
 
-        expect(found).toEqual({ seen: ONCE, items: [], suspicions: [BADGE_SUSPICIONS.noTile] });
+        expect(found).toEqual({ seen: ONCE, items: [], suspicions: [BADGE_SUSPICIONS.noTile], askForTheBuild: null });
         expect(address.itemFinderAddressForSpy).not.toHaveBeenCalled();
       });
 
       it("raises noTile for each link, when the nearest box holding a picture holds another trade link too", () => {
         const found = readOn(sharedTileOf(A_RARES_LINK, AN_OTHER_RARES_LINK));
 
-        expect(found).toEqual({ seen: TWICE, items: [], suspicions: [BADGE_SUSPICIONS.noTile, BADGE_SUSPICIONS.noTile] });
+        expect(found).toEqual({ seen: TWICE, items: [], suspicions: [BADGE_SUSPICIONS.noTile, BADGE_SUSPICIONS.noTile], askForTheBuild: null });
       });
 
       it("raises noTile for the link whose nearest picture is shared, and gives the link with a picture of its own", () => {
@@ -299,7 +300,7 @@ describe("MOBALYTICS_ITEM_READING", () => {
       ])("gives no item and raises unreadableTradeLink, for %s", (_case, href) => {
         const found = readOn(tileOf(href));
 
-        expect(found).toEqual({ seen: ONCE, items: [], suspicions: [BADGE_SUSPICIONS.unreadableTradeLink] });
+        expect(found).toEqual({ seen: ONCE, items: [], suspicions: [BADGE_SUSPICIONS.unreadableTradeLink], askForTheBuild: null });
       });
 
       it.each([
@@ -308,7 +309,7 @@ describe("MOBALYTICS_ITEM_READING", () => {
       ])("gives no item and raises nothing, for a link with %s and so no q", (_case, href) => {
         const found = readOn(tileOf(href));
 
-        expect(found).toEqual({ seen: ONCE, items: [], suspicions: [] });
+        expect(found).toEqual({ seen: ONCE, items: [], suspicions: [], askForTheBuild: null });
       });
     });
 
@@ -386,7 +387,7 @@ describe("MOBALYTICS_ITEM_READING", () => {
       });
 
       it("counts none for a page with no guide trade link", () => {
-        expect(readOn(document.createElement("p"))).toEqual({ seen: NEVER, items: [], suspicions: [] });
+        expect(readOn(document.createElement("p"))).toEqual({ seen: NEVER, items: [], suspicions: [], askForTheBuild: null });
       });
 
       it("counts again at each reading", () => {

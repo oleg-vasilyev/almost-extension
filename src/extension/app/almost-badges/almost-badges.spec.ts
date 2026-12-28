@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ExtensionErrorReportsStub } from "../error-reports/error-reports.stub.ts";
 import { THE_BADGE_ART, THE_LETTER_A_ART } from "../models/badge-art.ts";
+import type { BadgePresses, BadgePressNeeds, badgePressesOn } from "./badge-press/badge-press.ts";
 import type { badgeStyleOf } from "./badge-style/badge-style.ts";
 import { BADGE_CORNERS, type BadgeLook, TOOLTIP_ALIGNMENTS } from "./models/badge-look.ts";
 import { DISPLAY_FONT } from "./models/badge-parts.ts";
@@ -17,6 +18,12 @@ const scannedSpy = vi.fn<(seen: number) => void>();
 
 const visitsStopSpy = vi.fn<() => void>();
 
+const badgePressesSpy = vi.fn<typeof badgePressesOn>();
+
+const pressesScannedSpy = vi.fn<BadgePresses["scanned"]>();
+
+const watchSpy = vi.fn<BadgePresses["watch"]>();
+
 const badgeStyleSpy = vi.fn<typeof badgeStyleOf>();
 
 const itemsInSpy = vi.fn<ItemReading["itemsIn"]>();
@@ -25,6 +32,10 @@ const addressSpy = vi.fn<() => string>();
 
 vi.mock("./page-without-items/page-without-items.ts", () => ({
   suspectAPageWithoutItems: (...args: Parameters<typeof suspectAPageWithoutItems>) => visitsSpy(...args),
+}));
+
+vi.mock("./badge-press/badge-press.ts", () => ({
+  badgePressesOn: (...args: Parameters<typeof badgePressesOn>) => badgePressesSpy(...args),
 }));
 
 vi.mock("./badge-style/badge-style.ts", () => ({
@@ -47,6 +58,10 @@ const THE_COPY = {
   description: "A description no badge shows",
   openInAlmost: "Words only this spec's copy table holds",
   badgeTooltip: "A tooltip only this spec's badge shows",
+  badgeOpening: "Words only this spec's opening badge speaks",
+  badgeOpeningTooltip: "Words only this spec's opening badge shows",
+  badgeNoBuild: "Words only this spec's badge without a build speaks",
+  badgeNoBuildTooltip: "Words only this spec's badge without a build shows",
   badgeWordAfterItsA: "the rest of a word only this spec's badge shows",
 };
 
@@ -104,6 +119,7 @@ const itemOf = (tile: HTMLElement, key = A_KEY, address: () => string = addressS
 const foundOf = (items: readonly FoundItem[], rest: Partial<Omit<ItemsFound, "items">> = {}): ItemsFound => ({
   seen: items.length,
   suspicions: [],
+  askForTheBuild: null,
   ...rest,
   items,
 });
@@ -154,6 +170,7 @@ describe("badgeTheItems", () => {
     itemsInSpy.mockReturnValue(foundOf([]));
     visitsSpy.mockReturnValue({ scanned: scannedSpy, stop: visitsStopSpy });
     badgeStyleSpy.mockReturnValue(THE_RULES);
+    badgePressesSpy.mockReturnValue({ scanned: pressesScannedSpy, watch: watchSpy });
     frames.length = NEVER;
     requestFrameSpy.mockImplementation((callback) => frames.push(callback));
     document.body.replaceChildren();
@@ -164,6 +181,68 @@ describe("badgeTheItems", () => {
     for (const stop of stops.splice(NEVER)) {
       stop();
     }
+  });
+
+  describe("a badge's presses", () => {
+    const theNeedsHanded = (): BadgePressNeeds => {
+      const [needs = null] = badgePressesSpy.mock.calls[NEVER] ?? [];
+
+      if (needs === null) {
+        throw new Error("The badges handed the presses nothing.");
+      }
+
+      return needs;
+    };
+
+    it("are watched on each badge once, with the page and the words it was handed", async () => {
+      const tile = tileOf();
+
+      startOn(tile);
+      await scanAgain(foundOf([itemOf(tile)]));
+
+      expect(theNeedsHanded().page).toBe(document);
+      expect(theNeedsHanded().copy).toBe(THE_COPY);
+      expect(watchSpy).toHaveBeenCalledExactlyOnceWith(tile.querySelector(BADGES));
+    });
+
+    it("hear at every scan what the page gives to ask for its build", async () => {
+      const ask = async (): Promise<boolean> => Promise.resolve(true);
+
+      startWith(foundOf([itemOf(tileOf())], { askForTheBuild: ask }));
+
+      expect(pressesScannedSpy).toHaveBeenLastCalledWith(ask);
+
+      await scanAgain(foundOf([]));
+
+      expect(pressesScannedSpy).toHaveBeenLastCalledWith(null);
+    });
+
+    it("make every badge's address whole by scanning again, and the pressed one's too though the page has let it go", () => {
+      const tile = tileOf();
+      const otherTile = tileOf();
+
+      startWith(foundOf([itemOf(tile), itemOf(otherTile, AN_OTHER_KEY)]));
+
+      const pressed = tile.querySelector<HTMLAnchorElement>(BADGES);
+
+      if (pressed === null) {
+        throw new Error("The tile has no badge.");
+      }
+
+      tile.remove();
+      addressSpy.mockReturnValue(THE_OTHER_ADDRESS);
+      theNeedsHanded().makeTheAddressWhole(pressed);
+
+      expect(otherTile.querySelector(BADGES)?.getAttribute("href")).toBe(THE_OTHER_ADDRESS);
+      expect(pressed.getAttribute("href")).toBe(THE_OTHER_ADDRESS);
+    });
+
+    it("report a page that gave no build", () => {
+      startOn(tileOf());
+      theNeedsHanded().noBuildGiven();
+
+      expect(reports.suspectSpy).toHaveBeenCalledExactlyOnceWith({ source: BADGE_SUSPICION_SOURCE, reason: BADGE_SUSPICIONS.noCodeAnswered });
+    });
   });
 
   describe("what a badge is", () => {
@@ -192,7 +271,7 @@ describe("badgeTheItems", () => {
       expect(badge?.getAttribute("rel")).toBe("noopener");
     });
 
-    it("says what it opens to a screen reader, in the words it was handed, and to nobody else, since its word already shows", () => {
+    it("carries no title of its own, since its word already shows", () => {
       const tile = tileOf();
 
       startOn(tile);
@@ -200,7 +279,6 @@ describe("badgeTheItems", () => {
       const badge = tile.querySelector(BADGES);
 
       expect(badge?.hasAttribute("title")).toBe(false);
-      expect(badge?.getAttribute("aria-label")).toBe(THE_COPY.openInAlmost);
     });
 
     it("draws the badge's art as an image of its own, with no text for a screen reader to read twice", () => {
@@ -246,7 +324,6 @@ describe("badgeTheItems", () => {
       ]);
       expect(word?.textContent).toBe(THE_COPY.badgeWordAfterItsA);
       expect(word?.getAttribute("aria-hidden")).toBe("true");
-      expect(tooltip?.textContent).toBe(THE_COPY.badgeTooltip);
       expect(tooltip?.getAttribute("aria-hidden")).toBe("true");
     });
 

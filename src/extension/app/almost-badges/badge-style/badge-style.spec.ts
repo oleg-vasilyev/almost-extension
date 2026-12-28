@@ -118,6 +118,10 @@ describe("badgeStyleOf", () => {
       expect([...styled].sort()).toEqual(Object.values(BADGE_CLASSES).sort());
     });
 
+    it("waits under the pointer while the badge asks for its build", () => {
+      expect(ruleOf(styleOf(), ".almost-guide-badge.almost-guide-badge-asking")).toContain("{cursor:progress}");
+    });
+
     it("rings the pill in cream for the keyboard's focus, in place of the badge's own outline", () => {
       expect(ruleOf(styleOf(), ".almost-guide-badge:focus-visible")).toBe("}.almost-guide-badge:focus-visible{outline:none}");
       expect(ruleOf(styleOf(), ".almost-guide-badge:focus-visible .almost-guide-badge-pill")).toBe(

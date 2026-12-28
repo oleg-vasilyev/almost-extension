@@ -6,7 +6,7 @@ import { A_GUIDES_ADDRESS } from "./models/guide-address.ts";
 import { pathOfBuildingCodeIn } from "./path-of-building-code-reading/path-of-building-code-reading.ts";
 
 
-type LinkReading = Omit<ItemsFound, "seen">;
+type LinkReading = Pick<ItemsFound, "items" | "suspicions">;
 
 const TRADE_LINKS = ['a[href^="https://www.pathofexile.com/trade2/search/"]', 'a[href^="https://pathofexile2.com/trade/search/"]'].join(", ");
 
@@ -40,6 +40,7 @@ const itemsIn = (view: PageWindow, site: string): ItemsFound => {
     seen: links.length,
     items: readings.flatMap((reading) => reading.items),
     suspicions: onAGuide ? readings.flatMap((reading) => reading.suspicions) : [],
+    askForTheBuild: null,
   };
 };
 

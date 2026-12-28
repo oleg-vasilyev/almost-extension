@@ -1,7 +1,8 @@
 import { THE_BADGE_ART, THE_LETTER_A_ART } from "../models/badge-art.ts";
+import { type BadgePresses, badgePressesOn } from "./badge-press/badge-press.ts";
 import { badgeStyleOf } from "./badge-style/badge-style.ts";
 import { BADGE_CLASSES, PILL_INSET_FROM_THE_TILE_IN_PIXELS, DISPLAY_FONT, GROWN_LETTER_A_IN_PIXELS } from "./models/badge-parts.ts";
-import { BADGE_SUSPICION_SOURCE } from "./models/badge-suspicions.ts";
+import { BADGE_SUSPICIONS, BADGE_SUSPICION_SOURCE } from "./models/badge-suspicions.ts";
 import type { BadgeLook } from "./models/badge-look.ts";
 import type { FoundItem, ItemReading } from "./models/item-reading.ts";
 import type { PageWindow } from "./models/page-window.ts";
@@ -12,7 +13,7 @@ import type { ExtensionCopy } from "../models/extension-copy.ts";
 
 export interface BadgeNeeds {
   readonly site: string;
-  readonly copy: Pick<ExtensionCopy, "openInAlmost" | "badgeWordAfterItsA" | "badgeTooltip">;
+  readonly copy: Pick<ExtensionCopy, "openInAlmost" | "badgeWordAfterItsA" | "badgeTooltip" | "badgeOpening" | "badgeOpeningTooltip" | "badgeNoBuild" | "badgeNoBuildTooltip">;
   readonly fontAddress: string;
   readonly look: BadgeLook;
   readonly reports: Pick<ExtensionErrorReports, "suspect" | "erred">;
@@ -38,6 +39,7 @@ interface Scanning {
   readonly reading: ItemReading;
   readonly itemOfEachBadge: ItemOfEachBadge;
   readonly visits: PageVisits;
+  readonly presses: BadgePresses;
 }
 
 export const badgeTheItems = (page: Document, needs: BadgeNeeds, reading: ItemReading): (() => void) => {
@@ -45,7 +47,19 @@ export const badgeTheItems = (page: Document, needs: BadgeNeeds, reading: ItemRe
   const visits = suspectAPageWithoutItems(view, reading.itemPages, () => {
     needs.reports.suspect({ source: BADGE_SUSPICION_SOURCE, reason: reading.noItemSuspicion });
   });
-  const scanning: Scanning = { page, view, needs, reading, itemOfEachBadge: new WeakMap(), visits };
+  const itemOfEachBadge: ItemOfEachBadge = new WeakMap();
+  const presses = badgePressesOn({
+    page,
+    copy: needs.copy,
+    makeTheAddressWhole: (badge) => {
+      scanThePage();
+      keepTheAddressCurrent(badge, itemOfEachBadge);
+    },
+    noBuildGiven: () => {
+      needs.reports.suspect({ source: BADGE_SUSPICION_SOURCE, reason: BADGE_SUSPICIONS.noCodeAnswered });
+    },
+  });
+  const scanning: Scanning = { page, view, needs, reading, itemOfEachBadge, visits, presses };
   const scanThePage = (): void => {
     try {
       scan(scanning);
@@ -112,10 +126,11 @@ const oncePerFrame = (view: PageWindow, work: () => void): { readonly request: (
 };
 
 const scan = (scanning: Scanning): void => {
-  const { view, needs, reading, visits } = scanning;
+  const { view, needs, reading, visits, presses } = scanning;
   const found = reading.itemsIn(view, needs.site);
 
   visits.scanned(found.seen);
+  presses.scanned(found.askForTheBuild);
 
   for (const reason of found.suspicions) {
     needs.reports.suspect({ source: BADGE_SUSPICION_SOURCE, reason });
@@ -164,7 +179,7 @@ const dropTheBadgesWhoseItemWent = ({ page, itemOfEachBadge }: Scanning, items: 
 };
 
 const badgeTheItem = (item: FoundItem, scanning: Scanning): void => {
-  const { page, view, needs, itemOfEachBadge } = scanning;
+  const { page, view, needs, itemOfEachBadge, presses } = scanning;
   const { tile } = item;
 
   if (tile.querySelector(`.${BADGE_CLASSES.badge}`) !== null) {
@@ -178,6 +193,7 @@ const badgeTheItem = (item: FoundItem, scanning: Scanning): void => {
   keepTheBadgeInside(tile, view);
   tile.append(built.badge);
   growWhereThereIsRoom(tile, built);
+  presses.watch(built.badge);
 };
 
 const addTheStyle = (page: Document, needs: BadgeNeeds): void => {
@@ -225,13 +241,11 @@ const buildBadge = (page: Document, needs: BadgeNeeds, item: FoundItem, itemOfEa
 
   badge.target = "_blank";
   badge.rel = "noopener";
-  badge.setAttribute("aria-label", needs.copy.openInAlmost);
   art.src = BADGE_ART_ADDRESS;
   art.alt = "";
   letter.src = LETTER_A_ADDRESS;
   letter.alt = "";
   text.textContent = needs.copy.badgeWordAfterItsA;
-  tooltip.textContent = needs.copy.badgeTooltip;
   word.setAttribute("aria-hidden", "true");
   tooltip.setAttribute("aria-hidden", "true");
   word.append(text);

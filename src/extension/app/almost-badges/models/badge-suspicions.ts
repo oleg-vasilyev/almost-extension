@@ -5,6 +5,7 @@ export const BADGE_SUSPICIONS = {
   unreadableTradeLink: "unreadable-trade-link",
   noTradeLinkSeen: "no-trade-link-seen",
   noItemSeen: "no-item-seen",
+  noCodeAnswered: "no-code-answered",
   retriedRegistration: "retried-registration",
 } as const;
 

@@ -76,7 +76,7 @@ trades or lists anything for you.
 ## Is it safe?
 
 <p align="center">
-  <img src="pictures/how-data-moves.png" width="860" alt="Inside your browser, the almost.trade tab and the extension pass searches and answers to each other, and the extension adds the badge to Mobalytics guides and poe.ninja characters. Outside the browser, the extension asks the trade site with your login, at pathofexile2.com and, for the list of leagues, at www.pathofexile.com. It reads web.poecdn.com with no login, and sends almost.trade's server only short error reports.">
+  <img src="pictures/how-data-moves.png" width="860" alt="Inside your browser, the almost.trade tab and the extension pass searches and answers to each other, and the extension adds the badge to Mobalytics guides and poe.ninja characters. Outside the browser, the extension asks the trade site with your login, at pathofexile2.com and, for the list of leagues, at www.pathofexile.com. It reads web.poecdn.com with no login, asks poe.ninja for a build's code when you press a badge there, and sends almost.trade's server only short error reports.">
 </p>
 
 - **It never reads your cookies.** Your browser adds your trade site login to the requests
@@ -84,11 +84,12 @@ trades or lists anything for you.
 - **The trade site's answers stay in your browser.** The extension hands them to the
   almost.trade tab alone, and they reach us only in a problem report you choose to send.
   [The Privacy page](https://almost.trade/privacy) says what the site does with them.
-- **It stores nothing.** Each answer is forgotten once it is handed over. Which sites show the
-  badge is kept by your browser, as a permission, never by the extension.
+- **It stores nothing.** Each of the trade site's answers is forgotten once it is handed over, and
+  a poe.ninja build's code once you leave that build's page. Which sites show the badge is kept by your browser, as a permission, never by the extension.
 - **It sends Almost's server only error reports.** It sends a short report when its code breaks,
   when setting up the badge takes a second try, when a guide has a trade link it cannot badge or none
-  at all, or when a poe.ninja character's page is left with no item badged. It never adds your login,
+  at all, when a poe.ninja character's page is left with no item badged, or when you press a
+  badge and poe.ninja gives no code for the build. It never adds your login,
   the page's address or the item. In Firefox it
   sends them only once you allow it to collect technical and interaction data.
 - **The page can ask it for only seven kinds of request.** The almost.trade tab picks one, the
@@ -113,7 +114,7 @@ each back when you turn it off; Firefox asks for all five when you add the exten
 | `https://web.poecdn.com/*` | Reads the game's public currency exchange rates. |
 | `https://almost.trade/*` | Carries messages between the Almost page and the extension, receives the extension's error reports, and, in Chrome, shows the extension's own toggles that turn the badge on and off for mobalytics.gg and poe.ninja. |
 | `https://mobalytics.gg/*` | Adds the Almost badge to the items with a trade link on build guides, and puts the guide's Path of Building code, when it shows one, in the badge's link. In Chrome it is optional, asked in Chrome's own dialog when you turn the badge on at almost.trade. |
-| `https://poe.ninja/*` | Adds the Almost badge to each item on a character's page or a shared build's page, and puts the page's Path of Building code in the badge's link. In Chrome it is optional, asked in the same way. |
+| `https://poe.ninja/*` | Adds the Almost badge to each item on a character's page or a shared build's page, and, when you press one, asks poe.ninja for that build's Path of Building code and puts it in the badge's link. In Chrome it is optional, asked in the same way. |
 
 Its one other permission in Chrome is `scripting`, which Chrome shows no warning for: with it the
 extension registers the badge's script for mobalytics.gg and poe.ninja, and the browser starts it on a
@@ -125,7 +126,8 @@ and in the `manifest.json` your browser installed.
 
 **It sends Almost's server only its error reports.** It posts a short report to almost.trade
 when its code breaks, when setting up the badge takes a second try, when it
-cannot badge a guide's trade link or finds none in the guide, or when it badges no item on a poe.ninja character's page. A report holds the
+cannot badge a guide's trade link or finds none in the guide, when it badges no item on a poe.ninja character's page,
+or when you press a badge and poe.ninja gives no code for the build. A report holds the
 error's name, the first 200 characters of its message with any web address cut to the
 site's name, the files and lines of the extension's code it passed through, whether it
 came from a guide page, poe.ninja or the background, and the version; a badge report holds a
@@ -157,6 +159,13 @@ page stays as you set it.
 page asks for it only when you press it on a listing; the extension then hands the trade site
 that listing's hideout token, as the site's own button does, and refuses anything not shaped
 like such a token.
+
+**A poe.ninja build's code** is asked for by the badge you press there, never by the almost.trade page. The badge's script
+sends one request from the poe.ninja page you have open: `GET https://poe.ninja/poe2/pob/raw/<build>` on a shared build's page,
+or `GET https://poe.ninja/api/protected/characters/poe2/builds/<snapshot>/pob-export?<query>` on a character's, where the query is
+the one that page loaded the character with, its account and name included
+([`path-of-building-code-asking.ts`](src/extension/app/poe-ninja-item-reading/path-of-building-code-asking/path-of-building-code-asking.ts)).
+Before a press it asks nothing.
 
 No page asks for **an error report**: the extension sends one itself, as
 `POST https://almost.trade/api/errors`, with no login
