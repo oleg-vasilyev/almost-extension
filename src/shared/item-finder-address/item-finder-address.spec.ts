@@ -6,8 +6,16 @@ const fragmentPairs = new FragmentPairsStub();
 
 vi.mock("../fragment-pairs/fragment-pairs.ts", () => fragmentPairs.module);
 
-const { THE_TRADE_LINK_PARAMETER, buildFragmentFor, buildFragmentOf, itemFinderAddressFor, pathOfBuildingCodeFragmentFor, pathOfBuildingCodeFragmentOf } =
-  await import("./item-finder-address.ts");
+const {
+  THE_TRADE_LINK_PARAMETER,
+  buildFragmentFor,
+  buildFragmentOf,
+  itemFinderAddressFor,
+  maxrollItemFragmentFor,
+  maxrollItemJsonOf,
+  pathOfBuildingCodeFragmentFor,
+  pathOfBuildingCodeFragmentOf,
+} = await import("./item-finder-address.ts");
 
 const THE_SITE = "http://127.0.0.1:4300";
 
@@ -121,5 +129,49 @@ describe("pathOfBuildingCodeFragmentOf", () => {
     fragmentPairs.readsPairs({ slot: A_SLOT, set: A_SET, build: A_CODE });
 
     expect(pathOfBuildingCodeFragmentOf(A_FRAGMENT)).toBeNull();
+  });
+});
+
+describe("maxrollItemFragmentFor", () => {
+  const theJsonWritten = (): string => fragmentPairs.fragmentOfPairsSpy.mock.calls[0]?.[0][0]?.[1] ?? "";
+
+  it("writes the item's JSON alone under the maxroll key", () => {
+    const written = maxrollItemFragmentFor({ base: "Metadata/Items/Rings/FourRing5", itemLevel: 82 });
+
+    expect(fragmentPairs.fragmentOfPairsSpy).toHaveBeenCalledWith([["maxroll", '{"base":"Metadata/Items/Rings/FourRing5","itemLevel":82}']]);
+    expect(written).toBe(THE_WRITTEN_FRAGMENT);
+  });
+
+  it("escapes every & and # inside the JSON, which a router would leave bare and cut the address at, and the JSON still reads back as the item", () => {
+    const item = { name: "Fire & Ice #1 & #2" };
+
+    maxrollItemFragmentFor(item);
+
+    expect(theJsonWritten()).toBe(String.raw`{"name":"Fire \u0026 Ice \u00231 \u0026 \u00232"}`);
+    expect(JSON.parse(theJsonWritten())).toStrictEqual(item);
+  });
+
+  it("writes null for a slot the guide's build holds no item in, so the site can say it cannot read it", () => {
+    maxrollItemFragmentFor(null);
+
+    expect(theJsonWritten()).toBe("null");
+  });
+});
+
+describe("maxrollItemJsonOf", () => {
+  it("reads the item's JSON from the fragment's pairs as it was written", () => {
+    fragmentPairs.readsPairs({ maxroll: '{"base":"a base"}' });
+
+    expect(maxrollItemJsonOf(A_FRAGMENT)).toBe('{"base":"a base"}');
+    expect(fragmentPairs.pairsOfFragmentSpy).toHaveBeenCalledWith(A_FRAGMENT);
+  });
+
+  it.each([
+    ["no Maxroll item", { slot: A_SLOT, set: A_SET, build: A_CODE }],
+    ["an empty Maxroll item", { maxroll: "" }],
+  ])("reads nothing from %s", (_case, pairs: Readonly<Record<string, string>>) => {
+    fragmentPairs.readsPairs(pairs);
+
+    expect(maxrollItemJsonOf(A_FRAGMENT)).toBeNull();
   });
 });

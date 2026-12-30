@@ -34,6 +34,16 @@ export const BADGE_HOSTS = [
       runAt: "document_idle",
     },
   },
+  {
+    key: "maxroll",
+    origins: ["https://maxroll.gg/*"],
+    script: {
+      id: "maxroll",
+      matches: ["https://maxroll.gg/poe2/build-guides/*"],
+      js: ["content-scripts/maxroll.js"],
+      runAt: "document_idle",
+    },
+  },
 ] as const satisfies readonly BadgeHost[];
 
 export type BadgeHostKey = (typeof BADGE_HOSTS)[number]["key"];

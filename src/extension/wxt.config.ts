@@ -42,8 +42,8 @@ const THE_GECKO_SETTINGS = {
 // can search with the player's own session at pathofexile2.com and read the leagues at the older
 // www.pathofexile.com, which alone answers them to an extension, and Grinding Gear Games' CDN, whose currency
 // exchange sends no CORS header a page could read it by, and for the `scripting` permission,
-// which the background registers the badge's content scripts with. The badge hosts, mobalytics
-// and poe.ninja, are optional in the store's build: the player turns each on from the offer page, whose
+// which the background registers the badge's content scripts with. The badge hosts, mobalytics,
+// poe.ninja and Maxroll, are optional in the store's build: the player turns each on from the offer page, whose
 // button asks Chrome for the host's origins, and the page is the one web-accessible
 // resource, for the site's pages to frame. Chrome keeps a content script registered before its
 // host is granted and runs it once it is. This machine's build holds the badge hosts as

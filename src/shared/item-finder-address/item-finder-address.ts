@@ -31,6 +31,24 @@ export const pathOfBuildingCodeFragmentOf = (fragment: string): string | null =>
   return build === "" || buildFragmentOf(fragment) !== null ? null : build;
 };
 
-const FRAGMENT_KEYS = { slot: "slot", set: "set", build: "build" } as const;
+export const maxrollItemFragmentFor = (item: unknown): string => fragmentOfPairs([[FRAGMENT_KEYS.maxrollItem, jsonThatOutlivesARewrite(item)]]);
+
+export const maxrollItemJsonOf = (fragment: string): string | null => {
+  const json = pairsOfFragment(fragment).get(FRAGMENT_KEYS.maxrollItem) ?? "";
+
+  return json === "" ? null : json;
+};
+
+const FRAGMENT_KEYS = { slot: "slot", set: "set", build: "build", maxrollItem: "maxroll" } as const;
 
 const KEYS_IN_ORDER = [FRAGMENT_KEYS.slot, FRAGMENT_KEYS.set, FRAGMENT_KEYS.build] as const;
+
+const WHAT_A_ROUTER_LEAVES_BARE = /[&#]/gu;
+
+const HEXADECIMAL = 16;
+
+const DIGITS_OF_AN_ESCAPE = 4;
+
+const jsonThatOutlivesARewrite = (item: unknown): string => JSON.stringify(item).replace(WHAT_A_ROUTER_LEAVES_BARE, unicodeEscapeOf);
+
+const unicodeEscapeOf = (character: string): string => `\\u${character.charCodeAt(0).toString(HEXADECIMAL).padStart(DIGITS_OF_AN_ESCAPE, "0")}`;

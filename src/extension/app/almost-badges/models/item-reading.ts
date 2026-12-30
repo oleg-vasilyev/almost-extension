@@ -7,13 +7,14 @@ export interface FoundItem {
   readonly key: string;
   readonly address: () => string;
   readonly inTabOrder: boolean;
+  readonly askForItsBuild: (() => Promise<boolean>) | null;
 }
 
 export interface ItemsFound {
   readonly seen: number;
+  readonly itemsExpected: boolean;
   readonly items: readonly FoundItem[];
   readonly suspicions: readonly BadgeSuspicion[];
-  readonly askForTheBuild: (() => Promise<boolean>) | null;
 }
 
 export interface ItemReading {

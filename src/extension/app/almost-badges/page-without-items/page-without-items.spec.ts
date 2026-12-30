@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type PageVisits, suspectAPageWithoutItems } from "./page-without-items.ts";
+import { suspectAPageWithoutItems } from "./page-without-items.ts";
 
 
 const NEVER = 0;
@@ -42,13 +42,19 @@ const OTHER_ADDRESSES = [
 
 const suspectSpy = vi.fn<() => void>();
 
-const visits: PageVisits[] = [];
+const visits: ReturnType<typeof suspectAPageWithoutItems>[] = [];
 
 const goTo = (address: string): void => {
   window.history.pushState({}, "", address);
 };
 
-const visitAt = (address: string, itemPages = ITEM_PAGES): PageVisits => {
+interface Visit {
+  readonly scanned: (seen: number) => void;
+  readonly scannedExpectingNoItem: () => void;
+  readonly stop: () => void;
+}
+
+const visitAt = (address: string, itemPages = ITEM_PAGES): Visit => {
   goTo(address);
 
   const started = suspectAPageWithoutItems(window, itemPages, () => {
@@ -57,7 +63,17 @@ const visitAt = (address: string, itemPages = ITEM_PAGES): PageVisits => {
 
   visits.push(started);
 
-  return started;
+  return {
+    scanned: (seen) => {
+      started.scanned({ seen, itemsExpected: true });
+    },
+    scannedExpectingNoItem: () => {
+      started.scanned({ seen: NO_ITEMS, itemsExpected: false });
+    },
+    stop: () => {
+      started.stop();
+    },
+  };
 };
 
 const leaveThePage = (): void => {
@@ -87,11 +103,11 @@ describe("suspectAPageWithoutItems", () => {
       expect(suspectSpy).toHaveBeenCalledTimes(ONCE);
     });
 
-    it("suspects an item page the page goes away from before any scan", () => {
+    it("suspects nothing before a scan said that the page should show an item", () => {
       visitAt(AN_ITEM_PAGE);
       leaveThePage();
 
-      expect(suspectSpy).toHaveBeenCalledTimes(ONCE);
+      expect(suspectSpy).not.toHaveBeenCalled();
     });
 
     it("waits for the page to go away: scans that found none suspect nothing yet", () => {
@@ -119,6 +135,7 @@ describe("suspectAPageWithoutItems", () => {
     it("does not judge a visit again when a scan then sees the address changed", () => {
       const started = visitAt(AN_ITEM_PAGE);
 
+      started.scanned(NO_ITEMS);
       leaveThePage();
       goTo(NOT_AN_ITEM_PAGE);
       started.scanned(NO_ITEMS);
@@ -175,6 +192,49 @@ describe("suspectAPageWithoutItems", () => {
       leaveThePage();
 
       expect(suspectSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("an item page that may draw no item yet", () => {
+    it("suspects nothing when no scan expected an item", () => {
+      const started = visitAt(AN_ITEM_PAGE);
+
+      started.scannedExpectingNoItem();
+      started.scannedExpectingNoItem();
+      leaveThePage();
+
+      expect(suspectSpy).not.toHaveBeenCalled();
+    });
+
+    it("suspects when an earlier scan expected an item and found none, though the last expects none", () => {
+      const started = visitAt(AN_ITEM_PAGE);
+
+      started.scanned(NO_ITEMS);
+      started.scannedExpectingNoItem();
+      leaveThePage();
+
+      expect(suspectSpy).toHaveBeenCalledTimes(ONCE);
+    });
+
+    it("suspects when a later scan expects an item and finds none", () => {
+      const started = visitAt(AN_ITEM_PAGE);
+
+      started.scannedExpectingNoItem();
+      started.scanned(NO_ITEMS);
+      leaveThePage();
+
+      expect(suspectSpy).toHaveBeenCalledTimes(ONCE);
+    });
+
+    it("does not carry what one address expected over to the address it moves on to", () => {
+      const started = visitAt(AN_ITEM_PAGE);
+
+      started.scanned(NO_ITEMS);
+      goTo(AN_OTHER_ITEM_PAGE);
+      started.scannedExpectingNoItem();
+      leaveThePage();
+
+      expect(suspectSpy).toHaveBeenCalledTimes(ONCE);
     });
   });
 
@@ -332,7 +392,10 @@ describe("suspectAPageWithoutItems", () => {
     it("stops only its own visit: another one still hears the page go away", () => {
       const stopped = visitAt(AN_ITEM_PAGE);
 
-      visitAt(AN_ITEM_PAGE);
+      const heard = visitAt(AN_ITEM_PAGE);
+
+      stopped.scanned(NO_ITEMS);
+      heard.scanned(NO_ITEMS);
       stopped.stop();
       leaveThePage();
 

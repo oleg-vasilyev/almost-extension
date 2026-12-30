@@ -49,7 +49,7 @@ export const badgeStyleOf = (look: BadgeLook): string =>
     "border-radius:4px;white-space:nowrap;transition:border-color .12s,box-shadow .12s}",
     `.${icon},.${letter}{flex:none;width:${ICON_IN_PIXELS}px;height:${ICON_IN_PIXELS}px;max-width:none;padding:0}`,
     `.${icon}{display:block;margin:0}`,
-    `.${letter}{display:none;margin:0 -${WORD_TUCKED_UNDER_THE_A_IN_PIXELS}px 0 ${SPACE_BEFORE_THE_A_IN_PIXELS}px}`,
+    `.${badge} .${letter}{display:none;margin:0 -${WORD_TUCKED_UNDER_THE_A_IN_PIXELS}px 0 ${SPACE_BEFORE_THE_A_IN_PIXELS}px}`,
     `.${word}{display:block;max-width:0;overflow:hidden;color:${GOLD};`,
     `font:700 10.88px/1 "${DISPLAY_FONT}","Palatino Linotype",palatino,georgia,serif;letter-spacing:.03em}`,
     `.${text}{display:block;width:max-content;padding-right:${SPACE_AFTER_THE_WORD_IN_PIXELS}px}`,

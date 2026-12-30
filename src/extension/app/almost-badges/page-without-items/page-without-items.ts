@@ -1,10 +1,14 @@
+import type { ItemsFound } from "../models/item-reading.ts";
+
+
 export interface PageVisits {
-  scanned(itemsSeen: number): void;
+  scanned(found: Pick<ItemsFound, "seen" | "itemsExpected">): void;
   stop(): void;
 }
 
 interface PageVisit {
   readonly address: string;
+  expectedAnItem: boolean;
   sawAnItem: boolean;
   judged: boolean;
 }
@@ -26,13 +30,14 @@ export const suspectAPageWithoutItems = (view: Window, itemPages: RegExp, suspec
   view.addEventListener(THE_PAGE_GOING_AWAY, judgeThisVisit);
 
   return {
-    scanned: (itemsSeen) => {
+    scanned: ({ seen, itemsExpected }) => {
       if (view.location.pathname !== visit.address) {
         judge(visit, itemPages, suspect);
         visit = visitOf(view);
       }
 
-      visit.sawAnItem ||= itemsSeen > NO_ITEM;
+      visit.expectedAnItem ||= itemsExpected;
+      visit.sawAnItem ||= seen > NO_ITEM;
     },
     stop: () => {
       view.removeEventListener(THE_PAGE_GOING_AWAY, judgeThisVisit);
@@ -43,10 +48,10 @@ export const suspectAPageWithoutItems = (view: Window, itemPages: RegExp, suspec
 const wasRefused = (view: Window): boolean =>
   view.performance.getEntriesByType(A_PAGE_LOAD).some((load) => "responseStatus" in load && Number(load.responseStatus) >= THE_LOWEST_REFUSING_STATUS);
 
-const visitOf = (view: Window): PageVisit => ({ address: view.location.pathname, sawAnItem: false, judged: false });
+const visitOf = (view: Window): PageVisit => ({ address: view.location.pathname, expectedAnItem: false, sawAnItem: false, judged: false });
 
 const judge = (visit: PageVisit, itemPages: RegExp, suspect: () => void): void => {
-  if (visit.judged || visit.sawAnItem || !itemPages.test(visit.address)) {
+  if (visit.judged || visit.sawAnItem || !visit.expectedAnItem || !itemPages.test(visit.address)) {
     return;
   }
 

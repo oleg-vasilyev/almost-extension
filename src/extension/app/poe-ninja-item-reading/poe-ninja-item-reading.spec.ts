@@ -52,7 +52,7 @@ const THE_VAAL_HEADING = "Vaal body parts";
 
 const THE_COIN_HEADING = "Coins";
 
-const NOTHING: ItemsFound = { seen: NEVER, items: [], suspicions: [], askForTheBuild: null };
+const NOTHING: ItemsFound = { seen: NEVER, itemsExpected: true, items: [], suspicions: [] };
 
 const goTo = (path: string): void => {
   window.history.pushState(null, "", path);
@@ -541,18 +541,26 @@ describe("poeNinjaItemReading", () => {
     });
 
     describe("asking for the build", () => {
-      it("hands over the code's own ask, never calling it, while the code is not asked for yet", () => {
+      it("hands each item the code's own ask, never calling it, while the code is not asked for yet", () => {
         codeOnSpy.mockReturnValue({ kind: PAGE_CODE_KINDS.notAsked, ask: askSpy });
-        pageOf(equipment(gearTile("Helm")));
+        pageOf(equipment(gearTile("Helm"), gearTile("Boots")), sectionOfCards(THE_JEWEL_HEADING, cardOfASection("jewel-1", "A Jewel")));
 
-        expect(find().askForTheBuild).toBe(askSpy);
+        const asks = find().items.map((item) => item.askForItsBuild);
+
+        expect(asks).toEqual([askSpy, askSpy, askSpy]);
         expect(askSpy).not.toHaveBeenCalled();
       });
 
-      it("hands over nothing to ask once the code is given", () => {
+      it("hands an item nothing to ask once the code is given", () => {
         pageOf(equipment(gearTile("Helm")));
 
-        expect(find().askForTheBuild).toBeNull();
+        expect(firstOf(find()).askForItsBuild).toBeNull();
+      });
+
+      it("expects items on a page it reads, whether or not one is found", () => {
+        pageOf();
+
+        expect(find().itemsExpected).toBe(true);
       });
 
       it("reads the code of the page it was handed", () => {

@@ -1,17 +1,17 @@
 import type { ExtensionCopy } from "../../models/extension-copy.ts";
 import { BADGE_CLASSES } from "../models/badge-parts.ts";
-import type { ItemsFound } from "../models/item-reading.ts";
+import type { FoundItem } from "../models/item-reading.ts";
 
 
 export interface BadgePressNeeds {
   readonly page: Document;
   readonly copy: Pick<ExtensionCopy, "openInAlmost" | "badgeTooltip" | "badgeOpening" | "badgeOpeningTooltip" | "badgeNoBuild" | "badgeNoBuildTooltip">;
+  readonly askForTheBuildOf: (badge: HTMLAnchorElement) => FoundItem["askForItsBuild"];
   readonly makeTheAddressWhole: (badge: HTMLAnchorElement) => void;
   readonly noBuildGiven: () => void;
 }
 
 export interface BadgePresses {
-  readonly scanned: (askForTheBuild: ItemsFound["askForTheBuild"]) => void;
   readonly watch: (badge: HTMLAnchorElement) => void;
 }
 
@@ -21,21 +21,26 @@ type PressState = (typeof PRESS_STATES)[keyof typeof PRESS_STATES];
 
 export const badgePressesOn = (needs: BadgePressNeeds): BadgePresses => {
   let state: PressState = PRESS_STATES.resting;
-  let askForTheBuild: ItemsFound["askForTheBuild"] = null;
+  let itOpensItself = false;
 
   const turnTo = (next: PressState): void => {
     state = next;
     dressEveryBadge(needs, state);
   };
 
+  const openAs = (badge: HTMLAnchorElement, press: MouseEvent): void => {
+    itOpensItself = true;
+    badge.dispatchEvent(aClickOpeningAs(press));
+    itOpensItself = false;
+  };
+
   const askThenOpen = async (badge: HTMLAnchorElement, press: MouseEvent, ask: () => Promise<boolean>): Promise<void> => {
     turnTo(PRESS_STATES.asking);
 
     if (await ask()) {
-      askForTheBuild = null;
       turnTo(PRESS_STATES.resting);
       needs.makeTheAddressWhole(badge);
-      badge.dispatchEvent(aClickOpeningAs(press));
+      openAs(badge, press);
     } else {
       turnTo(PRESS_STATES.noBuild);
       needs.noBuildGiven();
@@ -43,21 +48,20 @@ export const badgePressesOn = (needs: BadgePressNeeds): BadgePresses => {
   };
 
   const pressed = (press: MouseEvent, badge: HTMLAnchorElement): void => {
-    if (askForTheBuild === null || press.button === SECONDARY_BUTTON) {
+    const ask = needs.askForTheBuildOf(badge);
+
+    if (itOpensItself || ask === null || press.button === SECONDARY_BUTTON) {
       return;
     }
 
     press.preventDefault();
 
     if (state !== PRESS_STATES.asking) {
-      void askThenOpen(badge, press, askForTheBuild);
+      void askThenOpen(badge, press, ask);
     }
   };
 
   return {
-    scanned: (ask) => {
-      askForTheBuild = ask;
-    },
     watch: (badge) => {
       dress(badge, needs, state);
 
@@ -83,12 +87,13 @@ const aClickOpeningAs = ({ button, ctrlKey, metaKey, shiftKey }: MouseEvent): Mo
 };
 
 const dressEveryBadge = (needs: BadgePressNeeds, state: PressState): void => {
-  for (const badge of needs.page.querySelectorAll<HTMLElement>(`.${BADGE_CLASSES.badge}`)) {
+  for (const badge of needs.page.querySelectorAll<HTMLAnchorElement>(`.${BADGE_CLASSES.badge}`)) {
     dress(badge, needs, state);
   }
 };
 
-const dress = (badge: HTMLElement, { copy }: BadgePressNeeds, state: PressState): void => {
+const dress = (badge: HTMLAnchorElement, { copy, askForTheBuildOf }: BadgePressNeeds, stateOfThePage: PressState): void => {
+  const state = askForTheBuildOf(badge) === null ? PRESS_STATES.resting : stateOfThePage;
   const tooltip = badge.querySelector(`.${BADGE_CLASSES.tooltip}`);
   const { spoken, shown } = wordsOf(copy, state);
 

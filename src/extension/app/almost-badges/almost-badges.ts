@@ -28,6 +28,7 @@ interface BuiltBadge {
 interface ItemOfABadge {
   readonly key: string;
   readonly address: () => string;
+  readonly askForItsBuild: FoundItem["askForItsBuild"];
 }
 
 type ItemOfEachBadge = WeakMap<Element, ItemOfABadge>;
@@ -51,6 +52,7 @@ export const badgeTheItems = (page: Document, needs: BadgeNeeds, reading: ItemRe
   const presses = badgePressesOn({
     page,
     copy: needs.copy,
+    askForTheBuildOf: (badge) => itemOfEachBadge.get(badge)?.askForItsBuild ?? null,
     makeTheAddressWhole: (badge) => {
       scanThePage();
       keepTheAddressCurrent(badge, itemOfEachBadge);
@@ -126,11 +128,10 @@ const oncePerFrame = (view: PageWindow, work: () => void): { readonly request: (
 };
 
 const scan = (scanning: Scanning): void => {
-  const { view, needs, reading, visits, presses } = scanning;
+  const { view, needs, reading, visits } = scanning;
   const found = reading.itemsIn(view, needs.site);
 
-  visits.scanned(found.seen);
-  presses.scanned(found.askForTheBuild);
+  visits.scanned(found);
 
   for (const reason of found.suspicions) {
     needs.reports.suspect({ source: BADGE_SUSPICION_SOURCE, reason });
@@ -145,6 +146,8 @@ const scan = (scanning: Scanning): void => {
   keepEveryAddressCurrent(scanning, found.items);
 };
 
+const itemOfABadgeOf = ({ key, address, askForItsBuild }: FoundItem): ItemOfABadge => ({ key, address, askForItsBuild });
+
 const isTheItemOf = (badge: Element, badged: ItemOfABadge, item: FoundItem): boolean =>
   item.tile === badge.parentElement && item.key === badged.key;
 
@@ -154,7 +157,7 @@ const keepEveryAddressCurrent = ({ page, itemOfEachBadge }: Scanning, items: rea
     const itsItem = badged === null ? null : (items.find((item) => isTheItemOf(badge, badged, item)) ?? null);
 
     if (badged !== null && itsItem !== null) {
-      itemOfEachBadge.set(badge, { key: badged.key, address: itsItem.address });
+      itemOfEachBadge.set(badge, itemOfABadgeOf(itsItem));
       keepTheAddressCurrent(badge, itemOfEachBadge);
     }
   }
@@ -188,7 +191,7 @@ const badgeTheItem = (item: FoundItem, scanning: Scanning): void => {
 
   const built = buildBadge(page, needs, item, itemOfEachBadge);
 
-  itemOfEachBadge.set(built.badge, { key: item.key, address: item.address });
+  itemOfEachBadge.set(built.badge, itemOfABadgeOf(item));
   addTheStyle(page, needs);
   keepTheBadgeInside(tile, view);
   tile.append(built.badge);

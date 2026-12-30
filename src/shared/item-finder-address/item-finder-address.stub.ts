@@ -14,6 +14,10 @@ export class ItemFinderAddressStub {
 
   public pathOfBuildingCodeFragmentOfSpy = vi.fn<ItemFinderAddressModule["pathOfBuildingCodeFragmentOf"]>();
 
+  public maxrollItemFragmentForSpy = vi.fn<ItemFinderAddressModule["maxrollItemFragmentFor"]>();
+
+  public maxrollItemJsonOfSpy = vi.fn<ItemFinderAddressModule["maxrollItemJsonOf"]>();
+
   public readonly module: ItemFinderAddressModule;
 
   public constructor() {
@@ -22,6 +26,8 @@ export class ItemFinderAddressStub {
     this.buildFragmentOfSpy.mockReturnValue(null);
     this.pathOfBuildingCodeFragmentForSpy.mockReturnValue("#a code fragment only the stub writes");
     this.pathOfBuildingCodeFragmentOfSpy.mockReturnValue(null);
+    this.maxrollItemFragmentForSpy.mockReturnValue("#a Maxroll item's fragment only the stub writes");
+    this.maxrollItemJsonOfSpy.mockReturnValue(null);
 
     this.module = {
       THE_TRADE_LINK_PARAMETER: "a trade parameter only the stub names",
@@ -32,6 +38,8 @@ export class ItemFinderAddressStub {
         this.pathOfBuildingCodeFragmentForSpy(...args),
       pathOfBuildingCodeFragmentOf: (...args: Parameters<ItemFinderAddressModule["pathOfBuildingCodeFragmentOf"]>) =>
         this.pathOfBuildingCodeFragmentOfSpy(...args),
+      maxrollItemFragmentFor: (...args: Parameters<ItemFinderAddressModule["maxrollItemFragmentFor"]>) => this.maxrollItemFragmentForSpy(...args),
+      maxrollItemJsonOf: (...args: Parameters<ItemFinderAddressModule["maxrollItemJsonOf"]>) => this.maxrollItemJsonOfSpy(...args),
     };
   }
 

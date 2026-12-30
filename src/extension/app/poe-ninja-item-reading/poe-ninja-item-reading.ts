@@ -28,7 +28,7 @@ export const poeNinjaItemReading = (codeOn: PageCodeOn): ItemReading => ({
   noItemSuspicion: BADGE_SUSPICIONS.noItemSeen,
 });
 
-const NOTHING_FOUND: ItemsFound = { seen: 0, items: [], suspicions: [], askForTheBuild: null };
+const NOTHING_FOUND: ItemsFound = { seen: 0, itemsExpected: true, items: [], suspicions: [] };
 
 const NO_LABEL = "";
 
@@ -48,9 +48,10 @@ const itemsOnAPage = (view: PageWindow, site: string, codeOn: PageCodeOn): Items
   }
 
   const tiles = [...equipmentTilesOn(page), ...coinTilesOn(page), ...jewelTilesOn(page)];
-  const items = tiles.flatMap((read) => foundItemOf(read, (item) => addressOf(site, item, codeOn(view))));
+  const askForItsBuild = code.kind === PAGE_CODE_KINDS.notAsked ? code.ask : null;
+  const items = tiles.flatMap((read) => foundItemOf(read, askForItsBuild, (item) => addressOf(site, item, codeOn(view))));
 
-  return { seen: items.length, items, suspicions: [], askForTheBuild: code.kind === PAGE_CODE_KINDS.notAsked ? code.ask : null };
+  return { seen: items.length, itemsExpected: true, items, suspicions: [] };
 };
 
 const holdsItems = (pathname: string): boolean => A_CHARACTERS_ADDRESS.test(pathname) || A_SHARED_BUILDS_ADDRESS.test(pathname);
@@ -128,8 +129,8 @@ const cardsOfTheSection = (page: Document, headingText: string): HTMLElement[] =
   return [...(heading?.parentElement?.querySelectorAll<HTMLElement>(PAGE_SELECTORS.cardsOfASection) ?? [])];
 };
 
-const foundItemOf = ({ tile, item, inTabOrder }: TileRead, addressFor: (item: BadgedItem) => string): FoundItem[] =>
-  item === null ? [] : [{ tile, key: keyOf(item), address: () => addressFor(item), inTabOrder }];
+const foundItemOf = ({ tile, item, inTabOrder }: TileRead, askForItsBuild: FoundItem["askForItsBuild"], addressFor: (item: BadgedItem) => string): FoundItem[] =>
+  item === null ? [] : [{ tile, key: keyOf(item), address: () => addressFor(item), inTabOrder, askForItsBuild }];
 
 const keyOf = (item: BadgedItem): string => {
   switch (item.kind) {

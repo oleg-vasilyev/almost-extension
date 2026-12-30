@@ -7,20 +7,18 @@ import { BADGE_CORNERS, type BadgeLook, TOOLTIP_ALIGNMENTS } from "./models/badg
 import { DISPLAY_FONT } from "./models/badge-parts.ts";
 import { BADGE_SUSPICION_SOURCE, BADGE_SUSPICIONS } from "./models/badge-suspicions.ts";
 import type { FoundItem, ItemReading, ItemsFound } from "./models/item-reading.ts";
-import type { suspectAPageWithoutItems } from "./page-without-items/page-without-items.ts";
+import type { PageVisits, suspectAPageWithoutItems } from "./page-without-items/page-without-items.ts";
 
 
 const reports = new ExtensionErrorReportsStub();
 
 const visitsSpy = vi.fn<typeof suspectAPageWithoutItems>();
 
-const scannedSpy = vi.fn<(seen: number) => void>();
+const scannedSpy = vi.fn<PageVisits["scanned"]>();
 
 const visitsStopSpy = vi.fn<() => void>();
 
 const badgePressesSpy = vi.fn<typeof badgePressesOn>();
-
-const pressesScannedSpy = vi.fn<BadgePresses["scanned"]>();
 
 const watchSpy = vi.fn<BadgePresses["watch"]>();
 
@@ -114,12 +112,20 @@ const tileOf = (style = "", parent: HTMLElement = document.body): HTMLElement =>
   return tile;
 };
 
-const itemOf = (tile: HTMLElement, key = A_KEY, address: () => string = addressSpy, inTabOrder = true): FoundItem => ({ tile, key, address, inTabOrder });
+const itemOf = (tile: HTMLElement, key = A_KEY, address: () => string = addressSpy, inTabOrder = true): FoundItem => ({
+  tile,
+  key,
+  address,
+  inTabOrder,
+  askForItsBuild: null,
+});
+
+const itemToAsk = (tile: HTMLElement, askForItsBuild: FoundItem["askForItsBuild"], key = A_KEY): FoundItem => ({ ...itemOf(tile, key), askForItsBuild });
 
 const foundOf = (items: readonly FoundItem[], rest: Partial<Omit<ItemsFound, "items">> = {}): ItemsFound => ({
   seen: items.length,
+  itemsExpected: true,
   suspicions: [],
-  askForTheBuild: null,
   ...rest,
   items,
 });
@@ -170,7 +176,7 @@ describe("badgeTheItems", () => {
     itemsInSpy.mockReturnValue(foundOf([]));
     visitsSpy.mockReturnValue({ scanned: scannedSpy, stop: visitsStopSpy });
     badgeStyleSpy.mockReturnValue(THE_RULES);
-    badgePressesSpy.mockReturnValue({ scanned: pressesScannedSpy, watch: watchSpy });
+    badgePressesSpy.mockReturnValue({ watch: watchSpy });
     frames.length = NEVER;
     requestFrameSpy.mockImplementation((callback) => frames.push(callback));
     document.body.replaceChildren();
@@ -205,16 +211,65 @@ describe("badgeTheItems", () => {
       expect(watchSpy).toHaveBeenCalledExactlyOnceWith(tile.querySelector(BADGES));
     });
 
-    it("hear at every scan what the page gives to ask for its build", async () => {
-      const ask = async (): Promise<boolean> => Promise.resolve(true);
+    const badgeIn = (tile: HTMLElement): HTMLAnchorElement => {
+      const badge = tile.querySelector<HTMLAnchorElement>(BADGES);
 
-      startWith(foundOf([itemOf(tileOf())], { askForTheBuild: ask }));
+      if (badge === null) {
+        throw new Error("The tile has no badge.");
+      }
 
-      expect(pressesScannedSpy).toHaveBeenLastCalledWith(ask);
+      return badge;
+    };
 
-      await scanAgain(foundOf([]));
+    const anAsk = async (): Promise<boolean> => Promise.resolve(true);
 
-      expect(pressesScannedSpy).toHaveBeenLastCalledWith(null);
+    const anOtherAsk = async (): Promise<boolean> => Promise.resolve(false);
+
+    it("are told what to ask for each badge's own item", () => {
+      const tile = tileOf();
+      const otherTile = tileOf();
+      const givenTile = tileOf();
+
+      startWith(foundOf([itemToAsk(tile, anAsk), itemToAsk(otherTile, anOtherAsk, AN_OTHER_KEY), itemOf(givenTile, "a given item's key")]));
+
+      expect(theNeedsHanded().askForTheBuildOf(badgeIn(tile))).toBe(anAsk);
+      expect(theNeedsHanded().askForTheBuildOf(badgeIn(otherTile))).toBe(anOtherAsk);
+      expect(theNeedsHanded().askForTheBuildOf(badgeIn(givenTile))).toBeNull();
+    });
+
+    it("are told there is nothing to ask for a badge it drew for no item", () => {
+      startOn(tileOf());
+
+      expect(theNeedsHanded().askForTheBuildOf(document.createElement("a"))).toBeNull();
+    });
+
+    it("are told what the latest scan gives to ask for a badge already drawn", async () => {
+      const tile = tileOf();
+
+      startWith(foundOf([itemToAsk(tile, anAsk)]));
+
+      const badge = badgeIn(tile);
+
+      await scanAgain(foundOf([itemToAsk(tile, anOtherAsk)]));
+
+      expect(theNeedsHanded().askForTheBuildOf(badge)).toBe(anOtherAsk);
+
+      await scanAgain(foundOf([itemOf(tile)]));
+
+      expect(badgeIn(tile)).toBe(badge);
+      expect(theNeedsHanded().askForTheBuildOf(badge)).toBeNull();
+    });
+
+    it("know what to ask for a badge by the time they watch it, to dress it rightly", () => {
+      const tile = tileOf();
+      const askedAtTheWatch: FoundItem["askForItsBuild"][] = [];
+
+      watchSpy.mockImplementationOnce((badge) => {
+        askedAtTheWatch.push(theNeedsHanded().askForTheBuildOf(badge));
+      });
+      startWith(foundOf([itemToAsk(tile, anAsk)]));
+
+      expect(askedAtTheWatch).toEqual([anAsk]);
     });
 
     it("make every badge's address whole by scanning again, and the pressed one's too though the page has let it go", () => {
@@ -455,26 +510,34 @@ describe("badgeTheItems", () => {
       expect(visitsSpy).toHaveBeenCalledExactlyOnceWith(window, THE_ITEM_PAGES, expect.any(Function));
     });
 
-    it("hands scanned the count of items the reading saw, whatever the count of badges it drew", () => {
-      startWith(foundOf([itemOf(tileOf())], { seen: SEEN_FIRST }));
+    it("hands scanned what the reading found, with the count of items it saw, whatever the count of badges it drew", () => {
+      const found = foundOf([itemOf(tileOf())], { seen: SEEN_FIRST, itemsExpected: false });
 
-      expect(scannedSpy).toHaveBeenCalledExactlyOnceWith(SEEN_FIRST);
+      startWith(found);
+
+      expect(scannedSpy).toHaveBeenCalledOnce();
+      expect(scannedSpy.mock.calls[FIRST_CALL]?.[0]).toBe(found);
     });
 
-    it("hands it the count again at each scan", async () => {
-      startWith(foundOf([], { seen: SEEN_FIRST }));
-      await scanAgain(foundOf([], { seen: SEEN_LATER }));
+    it("hands it what each scan found", async () => {
+      const first = foundOf([], { seen: SEEN_FIRST });
+      const later = foundOf([], { seen: SEEN_LATER });
 
-      expect(scannedSpy.mock.calls).toEqual([[SEEN_FIRST], [SEEN_LATER]]);
+      startWith(first);
+      await scanAgain(later);
+
+      expect(scannedSpy.mock.calls).toEqual([[first], [later]]);
     });
 
-    it("hands it the full count before any badge is drawn, so a throw while drawing the first cannot lose it", () => {
+    it("hands it what was found before any badge is drawn, so a throw while drawing the first cannot lose it", () => {
+      const found = foundOf([itemOf(tileOf()), itemOf(tileOf(), AN_OTHER_KEY)], { seen: SEEN_FIRST });
+
       addressSpy.mockImplementationOnce(() => {
         throw AN_ERROR;
       });
-      startWith(foundOf([itemOf(tileOf()), itemOf(tileOf(), AN_OTHER_KEY)], { seen: SEEN_FIRST }));
+      startWith(found);
 
-      expect(scannedSpy).toHaveBeenCalledExactlyOnceWith(SEEN_FIRST);
+      expect(scannedSpy).toHaveBeenCalledExactlyOnceWith(found);
     });
 
     it("raises the reading's own suspicion for a page without items from the callback it hands the visits", () => {

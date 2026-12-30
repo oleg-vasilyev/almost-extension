@@ -26,10 +26,11 @@ const openedSpy = vi.fn<(badge: EventTarget | null) => void>();
 
 const openedBySpy = vi.fn();
 
-const badgeOn = (presses: BadgePresses): HTMLAnchorElement => {
+const badgeOn = (presses: BadgePresses, id = ""): HTMLAnchorElement => {
   const badge = document.createElement("a");
   const tooltip = document.createElement("span");
 
+  badge.id = id;
   badge.className = BADGE_CLASSES.badge;
   tooltip.className = BADGE_CLASSES.tooltip;
   badge.append(tooltip);
@@ -39,13 +40,14 @@ const badgeOn = (presses: BadgePresses): HTMLAnchorElement => {
   return badge;
 };
 
-const startOn = (ask: (() => Promise<boolean>) | null): BadgePresses => {
-  const presses = badgePressesOn({ page: document, copy: THE_COPY, makeTheAddressWhole: makeTheAddressWholeSpy, noBuildGiven: noBuildGivenSpy });
+const startWith = (askForTheBuildOf: BadgePressNeeds["askForTheBuildOf"]): BadgePresses =>
+  badgePressesOn({ page: document, copy: THE_COPY, askForTheBuildOf, makeTheAddressWhole: makeTheAddressWholeSpy, noBuildGiven: noBuildGivenSpy });
 
-  presses.scanned(ask);
+const startOn = (ask: (() => Promise<boolean>) | null): BadgePresses => startWith(() => ask);
 
-  return presses;
-};
+const A_GIVEN_BADGE = "a-badge-whose-build-is-given";
+
+const startWithOneBuildGiven = (): BadgePresses => startWith((badge) => (badge.id === A_GIVEN_BADGE ? null : askSpy));
 
 const press = (badge: HTMLElement, type = "click", how: MouseEventInit = {}): MouseEvent => {
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, ...how });
@@ -85,6 +87,7 @@ const reachesThePage = (event: MouseEvent): void => {
 describe("badgePressesOn", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    makeTheAddressWholeSpy.mockReset();
     askSpy.mockResolvedValue(true);
     document.body.replaceChildren();
     document.addEventListener("click", reachesThePage);
@@ -165,17 +168,6 @@ describe("badgePressesOn", () => {
 
       expect(askSpy).not.toHaveBeenCalled();
     });
-
-    it("opens once and asks once when the page's next scan never comes", async () => {
-      const badge = badgeOn(startOn(askSpy));
-
-      press(badge);
-      await settled();
-      press(badge);
-      await settled();
-
-      expect(askSpy).toHaveBeenCalledOnce();
-    });
   });
 
   describe("while it asks", () => {
@@ -252,6 +244,99 @@ describe("badgePressesOn", () => {
       expect(openedSpy).toHaveBeenCalledExactlyOnceWith(other);
       expect(wordsOf(badge)).toEqual(RESTING);
       expect(wordsOf(other)).toEqual(RESTING);
+    });
+  });
+
+  describe("each badge's own build", () => {
+    it("asks what the pressed badge itself has to ask, and no other's", async () => {
+      const otherAskSpy = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
+      const presses = startWith((badge) => (badge.id === "the-other" ? otherAskSpy : askSpy));
+
+      badgeOn(presses);
+
+      const other = badgeOn(presses, "the-other");
+
+      press(other);
+      await settled();
+
+      expect(otherAskSpy).toHaveBeenCalledOnce();
+      expect(askSpy).not.toHaveBeenCalled();
+    });
+
+    it("leaves a press to the browser once making the address whole has left the badge nothing to ask", async () => {
+      const given = new Set<HTMLAnchorElement>();
+      const presses = startWith((badge) => (given.has(badge) ? null : askSpy));
+      const badge = badgeOn(presses);
+
+      makeTheAddressWholeSpy.mockImplementationOnce((pressed) => {
+        given.add(pressed);
+      });
+      press(badge);
+      await settled();
+
+      expect(press(badge).defaultPrevented).toBe(true);
+      expect(openedSpy).toHaveBeenCalledTimes(2);
+      expect(askSpy).toHaveBeenCalledOnce();
+    });
+
+    it("holds a press on a badge still to be asked after another has opened by its own click", async () => {
+      const presses = startOn(askSpy);
+      const badge = badgeOn(presses);
+      const other = badgeOn(presses);
+
+      press(badge);
+      await settled();
+
+      expect(press(other).defaultPrevented).toBe(true);
+
+      await settled();
+    });
+
+    it("keeps a given badge's resting words while another badge asks, one drawn meanwhile too", async () => {
+      const presses = startWithOneBuildGiven();
+      const given = badgeOn(presses, A_GIVEN_BADGE);
+      const badge = badgeOn(presses);
+
+      press(badge);
+
+      const givenMeanwhile = badgeOn(presses, A_GIVEN_BADGE);
+
+      expect(wordsOf(badge)).toEqual(ASKING);
+
+      for (const each of [given, givenMeanwhile]) {
+        expect(wordsOf(each)).toEqual(RESTING);
+        expect(each.classList.contains(BADGE_CLASSES.asking)).toBe(false);
+      }
+
+      await settled();
+    });
+
+    it("opens a given badge at once while another badge asks", async () => {
+      const presses = startWithOneBuildGiven();
+      const given = badgeOn(presses, A_GIVEN_BADGE);
+      const badge = badgeOn(presses);
+
+      press(badge);
+      press(given);
+
+      expect(openedSpy).toHaveBeenCalledExactlyOnceWith(given);
+      expect(askSpy).toHaveBeenCalledOnce();
+
+      await settled();
+    });
+
+    it("keeps a given badge's resting words after another badge's build was not given", async () => {
+      askSpy.mockResolvedValueOnce(false);
+
+      const presses = startWithOneBuildGiven();
+      const given = badgeOn(presses, A_GIVEN_BADGE);
+      const badge = badgeOn(presses);
+
+      press(badge);
+      await settled();
+
+      expect(wordsOf(badge)).toEqual(WITHOUT_A_BUILD);
+      expect(wordsOf(given)).toEqual(RESTING);
     });
   });
 });

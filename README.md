@@ -47,8 +47,8 @@ list as *Almost: PoE2 Trade Tool*, so you can check what it does before you inst
 ## From guide to listing
 
 A build's item is often not for sale, or costs a fortune. The [Almost](https://almost.trade)
-site finds the items for sale on the Path of Exile 2 trade site that come closest to the one your
-guide links to, or, from the guide's Path of Building code, the ones that make the build strongest; the extension runs those searches for it, with your own login.
+site finds the items for sale on the Path of Exile 2 trade site that come closest to the one in
+your guide, or, from the guide's Path of Building code, the ones that make the build strongest; the extension runs those searches for it, with your own login.
 
 <p align="center">
   <img src="pictures/nearly-as-strong-for-far-less.png" width="900" alt="Your guide's item costs a fortune? With Almost, buy one nearly as strong for far less.">
@@ -76,7 +76,7 @@ trades or lists anything for you.
 ## Is it safe?
 
 <p align="center">
-  <img src="pictures/how-data-moves.png" width="860" alt="Inside your browser, the almost.trade tab and the extension pass searches and answers to each other, and the extension adds the badge to Mobalytics guides and poe.ninja characters. Outside the browser, the extension asks the trade site with your login, at pathofexile2.com and, for the list of leagues, at www.pathofexile.com. It reads web.poecdn.com with no login, asks poe.ninja for a build's code when you press a badge there, and sends almost.trade's server only short error reports.">
+  <img src="pictures/how-data-moves.png" width="860" alt="Inside your browser, the almost.trade tab and the extension pass searches and answers to each other, and the extension adds the badge to Mobalytics and Maxroll guides and to poe.ninja characters. Outside the browser, the extension asks the trade site with your login, at pathofexile2.com and, for the list of leagues, at www.pathofexile.com. It reads web.poecdn.com with no login, asks poe.ninja for a build's code when you press a badge there, or planners.maxroll.gg for a guide's build when you press one on a Maxroll guide, and sends almost.trade's server only short error reports.">
 </p>
 
 - **It never reads your cookies.** Your browser adds your trade site login to the requests
@@ -84,12 +84,12 @@ trades or lists anything for you.
 - **The trade site's answers stay in your browser.** The extension hands them to the
   almost.trade tab alone, and they reach us only in a problem report you choose to send.
   [The Privacy page](https://almost.trade/privacy) says what the site does with them.
-- **It stores nothing.** Each of the trade site's answers is forgotten once it is handed over, and
-  a poe.ninja build's code once you leave that build's page. Which sites show the badge is kept by your browser, as a permission, never by the extension.
+- **It stores nothing.** It forgets each of the trade site's answers once it is handed over, and
+  a poe.ninja build's code or a Maxroll guide's build once you close or reload the page. Which sites show the badge is kept by your browser, as a permission, never by the extension.
 - **It sends Almost's server only error reports.** It sends a short report when its code breaks,
-  when setting up the badge takes a second try, when a guide has a trade link it cannot badge or none
-  at all, when a poe.ninja character's page is left with no item badged, or when you press a
-  badge and poe.ninja gives no code for the build. It never adds your login,
+  when setting up the badge takes a second try, when a Mobalytics guide has a trade link it cannot badge or none
+  at all, when a Maxroll guide or a poe.ninja character's page is left with no item badged, or when you press a
+  badge and poe.ninja or Maxroll gives nothing for the build. It never adds your login,
   the page's address or the item. In Firefox it
   sends them only once you allow it to collect technical and interaction data.
 - **The page can ask it for only seven kinds of request.** The almost.trade tab picks one, the
@@ -103,21 +103,23 @@ The sections below show the code behind each of these promises.
 
 ### What it can reach
 
-In Chrome the extension holds three host permissions and runs on a fourth site, and asks for two
-more, mobalytics.gg and poe.ninja, each only when you turn the Almost badge on for it, giving
-each back when you turn it off; Firefox asks for all five when you add the extension.
+In Chrome the extension holds three host permissions and runs on a fourth site, and asks for three
+more, mobalytics.gg, poe.ninja and maxroll.gg, each only when you turn the Almost badge on for it, giving
+each back when you turn it off; Firefox asks for all of them when you add the extension. If you had it
+in Firefox before it worked on maxroll.gg, allow that site yourself under Almost's Permissions and data.
 
 | Where | Why |
 | --- | --- |
 | `https://pathofexile2.com/*` | Runs trade searches for the Almost site, with the login your browser already has. |
 | `https://www.pathofexile.com/*` | Reads the list of leagues at the trade site's older address, the only one that gives it to an extension. |
 | `https://web.poecdn.com/*` | Reads the game's public currency exchange rates. |
-| `https://almost.trade/*` | Carries messages between the Almost page and the extension, receives the extension's error reports, and, in Chrome, shows the extension's own toggles that turn the badge on and off for mobalytics.gg and poe.ninja. |
+| `https://almost.trade/*` | Carries messages between the Almost page and the extension, receives the extension's error reports, and, in Chrome, shows the extension's own toggles that turn the badge on and off for mobalytics.gg, poe.ninja and maxroll.gg. |
 | `https://mobalytics.gg/*` | Adds the Almost badge to the items with a trade link on build guides, and puts the guide's Path of Building code, when it shows one, in the badge's link. In Chrome it is optional, asked in Chrome's own dialog when you turn the badge on at almost.trade. |
-| `https://poe.ninja/*` | Adds the Almost badge to each item on a character's page or a shared build's page, and, when you press one, asks poe.ninja for that build's Path of Building code and puts it in the badge's link. In Chrome it is optional, asked in the same way. |
+| `https://poe.ninja/*` | Adds the Almost badge to the items on a character's page or a shared build's page, and, when you press one, asks poe.ninja for that build's Path of Building code and puts it in the badge's link. In Chrome it is optional, asked in the same way. |
+| `https://maxroll.gg/*` | Adds the Almost badge to the items of a guide's build, and, when you press one, asks Maxroll's planner for that build and puts the item in the badge's link. In Chrome it is optional, asked in the same way. |
 
 Its one other permission in Chrome is `scripting`, which Chrome shows no warning for: with it the
-extension registers the badge's script for mobalytics.gg and poe.ninja, and the browser starts it on a
+extension registers the badge's script for mobalytics.gg, poe.ninja and maxroll.gg, and the browser starts it on a
 page of that site only while the site is allowed; a page already open keeps the badge until it is reloaded. The
 Firefox build also asks, as an option, to collect technical and interaction data, which its error reports
 wait for. It asks for no `cookies`, `tabs`, `storage`, `webRequest` or `history`. Clicking its toolbar
@@ -126,11 +128,11 @@ and in the `manifest.json` your browser installed.
 
 **It sends Almost's server only its error reports.** It posts a short report to almost.trade
 when its code breaks, when setting up the badge takes a second try, when it
-cannot badge a guide's trade link or finds none in the guide, when it badges no item on a poe.ninja character's page,
-or when you press a badge and poe.ninja gives no code for the build. A report holds the
+cannot badge a guide's trade link or finds none in a Mobalytics guide, when it badges no item on a Maxroll guide or a poe.ninja character's page,
+or when you press a badge and poe.ninja or Maxroll gives nothing for the build. A report holds the
 error's name, the first 200 characters of its message with any web address cut to the
 site's name, the files and lines of the extension's code it passed through, whether it
-came from a guide page, poe.ninja or the background, and the version; a badge report holds a
+came from a Mobalytics guide, a Maxroll guide, poe.ninja or the background, and the version; a badge report holds a
 fixed label instead of the error. It never adds the page's address, the item or your
 login to a report, though an error's message may quote what the page held when it broke ([`error-reports.ts`](src/extension/app/error-reports/error-reports.ts),
 [`error-report.ts`](src/shared/models/error-report.ts)). In Firefox the
@@ -163,9 +165,14 @@ like such a token.
 **A poe.ninja build's code** is asked for by the badge you press there, never by the almost.trade page. The badge's script
 sends one request from the poe.ninja page you have open: `GET https://poe.ninja/poe2/pob/raw/<build>` on a shared build's page,
 or `GET https://poe.ninja/api/protected/characters/poe2/builds/<snapshot>/pob-export?<query>` on a character's, where the query is
-the one that page loaded the character with, its account and name included
+the one that page loaded the character with, its account and name included. Your browser adds any poe.ninja cookies you have, as it does to that page's own requests; the extension never reads them
 ([`path-of-building-code-asking.ts`](src/extension/app/poe-ninja-item-reading/path-of-building-code-asking/path-of-building-code-asking.ts)).
 Before a press it asks nothing.
+
+**A Maxroll guide's build** is asked for in the same way, by the badge you press on the guide:
+`GET https://planners.maxroll.gg/profiles/load/poe2/<the build>`, with no cookies
+([`build-asking.ts`](src/extension/app/maxroll-item-reading/build-asking/build-asking.ts)). The badge's link then
+carries that one item, without the notes the guide's author wrote on it.
 
 No page asks for **an error report**: the extension sends one itself, as
 `POST https://almost.trade/api/errors`, with no login
@@ -203,7 +210,7 @@ with the hashes it checks the files against.
 ### How the code is laid out
 
 - `src/extension/app/` — the extension. `background.ts`, `site.content.ts`,
-  `mobalytics.content.ts`, `poe-ninja.content.ts` and the page `badge-offer.html` are its five
+  `mobalytics.content.ts`, `poe-ninja.content.ts`, `maxroll.content.ts` and the page `badge-offer.html` are its six
   entry points; the Firefox build leaves the page out.
 - `src/shared/` — what the Almost site and the extension agree on: the messages they
   exchange, the address a badge opens and what an error report holds. The site reads the same
@@ -278,7 +285,8 @@ None of them is affiliated with Almost or endorses it.
 - [poe.ninja](https://poe.ninja/poe2) — what the league is playing right now, and what it all
   costs. Our badge, once on for poe.ninja too, takes any item a character wears to almost.trade.
 - [Maxroll](https://maxroll.gg/poe2) — build guides, and clear explanations of how the game's
-  systems work.
+  systems work. With our badge on for Maxroll, an item from a guide's build opens on almost.trade in
+  one click.
 
 **Community.** To everyone on [r/PathOfExile2](https://www.reddit.com/r/PathOfExile2/) who shares
 builds, answers questions and talks trade: thank you for making the game more fun to play and

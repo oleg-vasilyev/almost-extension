@@ -21,6 +21,7 @@ export const ERROR_REPORT_PAGES = {
   guide: "guide",
   character: "character",
   sharedBuild: "shared-build",
+  maxrollGuide: "maxroll-guide",
   background: "background",
 } as const;
 

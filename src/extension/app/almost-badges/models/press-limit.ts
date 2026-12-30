@@ -1,0 +1,1 @@
+export const A_PRESS_MAY_STILL_OPEN_A_TAB_WITHIN_MS = 4000;

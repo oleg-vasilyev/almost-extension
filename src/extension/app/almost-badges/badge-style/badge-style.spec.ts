@@ -138,8 +138,8 @@ describe("badgeStyleOf", () => {
       expect(ruleOf(styleOf(), ".almost-guide-badge-text")).toBe("}.almost-guide-badge-text{display:block;width:max-content;padding-right:4px}");
     });
 
-    it("hides the lone A until the badge grows, then sets it two pixels in and tucks the word seven pixels under its tail", () => {
-      expect(ruleOf(styleOf(), ".almost-guide-badge-letter")).toBe("}.almost-guide-badge-letter{display:none;margin:0 -7px 0 2px}");
+    it("hides the lone A until the badge grows, over a page's own rule for its pictures, then sets it two pixels in and tucks the word seven pixels under its tail", () => {
+      expect(ruleOf(styleOf(), ".almost-guide-badge .almost-guide-badge-letter")).toBe("}.almost-guide-badge .almost-guide-badge-letter{display:none;margin:0 -7px 0 2px}");
       expect(ruleOf(styleOf(), ".almost-guide-badge-icon")).toBe("}.almost-guide-badge-icon{display:block;margin:0}");
     });
 

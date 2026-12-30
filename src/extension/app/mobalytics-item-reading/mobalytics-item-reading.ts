@@ -38,9 +38,9 @@ const itemsIn = (view: PageWindow, site: string): ItemsFound => {
 
   return {
     seen: links.length,
+    itemsExpected: true,
     items: readings.flatMap((reading) => reading.items),
     suspicions: onAGuide ? readings.flatMap((reading) => reading.suspicions) : [],
-    askForTheBuild: null,
   };
 };
 
@@ -69,7 +69,7 @@ const readLink = (link: HTMLAnchorElement, page: Document, view: PageWindow, sit
 };
 
 const itemOf = (tile: HTMLElement, page: Document, site: string, href: string): LinkReading => ({
-  items: [{ tile, key: href, address: () => addressOf(page, site, href), inTabOrder: true }],
+  items: [{ tile, key: href, address: () => addressOf(page, site, href), inTabOrder: true, askForItsBuild: null }],
   suspicions: [],
 });
 

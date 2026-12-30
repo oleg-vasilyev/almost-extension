@@ -1,3 +1,4 @@
+import { A_PRESS_MAY_STILL_OPEN_A_TAB_WITHIN_MS } from "../../almost-badges/models/press-limit.ts";
 import { type CodeAddress, codeAddressOf } from "./code-address/code-address.ts";
 import { ANSWER_FORMS, type AnswerForm } from "./models/answer-forms.ts";
 import { PAGE_CODE_KINDS, type PageCodeOn } from "./models/page-code.ts";
@@ -30,8 +31,6 @@ export const pageCodeAskedWith = (askThePagesSite: typeof fetch): PageCodeOn => 
     };
   };
 };
-
-const A_PRESS_MAY_STILL_OPEN_A_TAB_WITHIN_MS = 4000;
 
 const A_CODE = /^[\w+/=-]+$/u;
 
