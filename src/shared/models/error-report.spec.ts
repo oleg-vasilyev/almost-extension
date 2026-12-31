@@ -22,6 +22,7 @@ describe("the error report's contract", () => {
       credits: "credits",
       articles: "articles",
       oops: "oops",
+      goodbye: "goodbye",
       other: "other",
       guide: "guide",
       character: "character",

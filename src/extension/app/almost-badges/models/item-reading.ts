@@ -7,6 +7,7 @@ export interface FoundItem {
   readonly key: string;
   readonly address: () => string;
   readonly inTabOrder: boolean;
+  readonly readAheadOfAPress: (() => Promise<void>) | null;
   readonly askForItsBuild: (() => Promise<boolean>) | null;
 }
 

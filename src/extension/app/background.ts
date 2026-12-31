@@ -10,6 +10,7 @@ import { THE_DATA_COLLECTION_REPORTS_NEED } from "./models/report-data-collectio
 import { SITE_ADDRESS } from "./models/site-address.ts";
 import { openTheSiteOnEveryClick } from "./toolbar-button/toolbar-button.ts";
 import { answerTrade2, type HostHolding } from "./trade2-call/trade2-call.ts";
+import { openTheGoodbyePageOnceRemoved } from "./uninstall-address/uninstall-address.ts";
 
 
 const NO_ANSWER_TO_WAIT_FOR = false;
@@ -60,6 +61,12 @@ export default defineBackground(() => {
     clicks: browser.action.onClicked,
     openTab: async (url) => browser.tabs.create({ url }),
     site: SITE_ADDRESS,
+  });
+  openTheGoodbyePageOnceRemoved({
+    setUninstallAddress: async (address) => browser.runtime.setUninstallURL(address),
+    site: SITE_ADDRESS,
+    version: browser.runtime.getManifest().version,
+    erred: reports.erred,
   });
 });
 

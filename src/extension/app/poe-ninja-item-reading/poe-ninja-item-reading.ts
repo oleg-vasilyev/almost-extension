@@ -130,7 +130,7 @@ const cardsOfTheSection = (page: Document, headingText: string): HTMLElement[] =
 };
 
 const foundItemOf = ({ tile, item, inTabOrder }: TileRead, askForItsBuild: FoundItem["askForItsBuild"], addressFor: (item: BadgedItem) => string): FoundItem[] =>
-  item === null ? [] : [{ tile, key: keyOf(item), address: () => addressFor(item), inTabOrder, askForItsBuild }];
+  item === null ? [] : [{ tile, key: keyOf(item), address: () => addressFor(item), inTabOrder, readAheadOfAPress: null, askForItsBuild }];
 
 const keyOf = (item: BadgedItem): string => {
   switch (item.kind) {

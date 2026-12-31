@@ -51,6 +51,7 @@ const foundItemOf = (tile: ItemTile, reading: GuideReading): FoundItem[] => {
       key: `${shown.profileId}:${tile.slot}`,
       address: () => addressOf(tile, shown, reading),
       inTabOrder: true,
+      readAheadOfAPress: null,
       askForItsBuild: asking.kind === GUIDE_BUILD_KINDS.notAsked ? asking.ask : null,
     },
   ];

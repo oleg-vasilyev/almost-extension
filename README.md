@@ -85,13 +85,16 @@ trades or lists anything for you.
   almost.trade tab alone, and they reach us only in a problem report you choose to send.
   [The Privacy page](https://almost.trade/privacy) says what the site does with them.
 - **It stores nothing.** It forgets each of the trade site's answers once it is handed over, and
-  a poe.ninja build's code or a Maxroll guide's build once you close or reload the page. Which sites show the badge is kept by your browser, as a permission, never by the extension.
+  an item's anoint, a poe.ninja build's code or a Maxroll guide's build once you close or reload the page. Which sites show the badge is kept by your browser, as a permission, never by the extension.
 - **It sends Almost's server only error reports.** It sends a short report when its code breaks,
   when setting up the badge takes a second try, when a Mobalytics guide has a trade link it cannot badge or none
   at all, when a Maxroll guide or a poe.ninja character's page is left with no item badged, or when you press a
   badge and poe.ninja or Maxroll gives nothing for the build. It never adds your login,
   the page's address or the item. In Firefox it
   sends them only once you allow it to collect technical and interaction data.
+- **A page asks why you left.** When you remove the extension, your browser opens that page at
+  almost.trade. The extension gives your browser the address in advance, with its own version after the
+  `#`, a part browsers never send to a server. Answering is up to you, and an answer carries that version.
 - **The page can ask it for only seven kinds of request.** The almost.trade tab picks one, the
   extension writes its address itself, and anything else is refused.
 - **The stores get exactly this code.** Each release's zips come from this repository's own
@@ -114,7 +117,7 @@ in Firefox before it worked on maxroll.gg, allow that site yourself under Almost
 | `https://www.pathofexile.com/*` | Reads the list of leagues at the trade site's older address, the only one that gives it to an extension. |
 | `https://web.poecdn.com/*` | Reads the game's public currency exchange rates. |
 | `https://almost.trade/*` | Carries messages between the Almost page and the extension, receives the extension's error reports, and, in Chrome, shows the extension's own toggles that turn the badge on and off for mobalytics.gg, poe.ninja and maxroll.gg. |
-| `https://mobalytics.gg/*` | Adds the Almost badge to the items with a trade link on build guides, and puts the guide's Path of Building code, when it shows one, in the badge's link. In Chrome it is optional, asked in Chrome's own dialog when you turn the badge on at almost.trade. |
+| `https://mobalytics.gg/*` | Adds the Almost badge to the items with a trade link on build guides. The badge's link carries the guide's Path of Building code, when the guide shows one, and the item's anoint: as you point at the badge, the extension opens Mobalytics' own card of the item, unseen, to read it. In Chrome it is optional, asked in Chrome's own dialog when you turn the badge on at almost.trade. |
 | `https://poe.ninja/*` | Adds the Almost badge to the items on a character's page or a shared build's page, and, when you press one, asks poe.ninja for that build's Path of Building code and puts it in the badge's link. In Chrome it is optional, asked in the same way. |
 | `https://maxroll.gg/*` | Adds the Almost badge to the items of a guide's build, and, when you press one, asks Maxroll's planner for that build and puts the item in the badge's link. In Chrome it is optional, asked in the same way. |
 
@@ -123,7 +126,8 @@ extension registers the badge's script for mobalytics.gg, poe.ninja and maxroll.
 page of that site only while the site is allowed; a page already open keeps the badge until it is reloaded. The
 Firefox build also asks, as an option, to collect technical and interaction data, which its error reports
 wait for. It asks for no `cookies`, `tabs`, `storage`, `webRequest` or `history`. Clicking its toolbar
-button opens almost.trade in a new tab, which needs no permission. You can check this in [`src/extension/wxt.config.ts`](src/extension/wxt.config.ts)
+button opens almost.trade in a new tab, which needs no permission. Giving your browser the address to
+open once you remove the extension needs none either ([`uninstall-address.ts`](src/extension/app/uninstall-address/uninstall-address.ts)). You can check this in [`src/extension/wxt.config.ts`](src/extension/wxt.config.ts)
 and in the `manifest.json` your browser installed.
 
 **It sends Almost's server only its error reports.** It posts a short report to almost.trade
@@ -213,7 +217,7 @@ with the hashes it checks the files against.
   `mobalytics.content.ts`, `poe-ninja.content.ts`, `maxroll.content.ts` and the page `badge-offer.html` are its six
   entry points; the Firefox build leaves the page out.
 - `src/shared/` — what the Almost site and the extension agree on: the messages they
-  exchange, the address a badge opens and what an error report holds. The site reads the same
+  exchange, the address a badge opens, the address your browser opens once the extension is removed, and what an error report holds. The site reads the same
   files.
 
 The rest of Almost, the site included, is kept in a private repository. This one holds a copy of the extension,

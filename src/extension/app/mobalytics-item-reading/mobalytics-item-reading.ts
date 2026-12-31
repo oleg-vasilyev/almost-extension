@@ -1,12 +1,25 @@
-import { itemFinderAddressFor, pathOfBuildingCodeFragmentFor } from "@almost/shared/item-finder-address/item-finder-address.ts";
+import { itemFinderAddressFor, itemFinderAddressWithAnAnointFor, pathOfBuildingCodeFragmentFor } from "@almost/shared/item-finder-address/item-finder-address.ts";
 import type { ItemReading, ItemsFound } from "../almost-badges/models/item-reading.ts";
 import { BADGE_SUSPICIONS } from "../almost-badges/models/badge-suspicions.ts";
 import type { PageWindow } from "../almost-badges/models/page-window.ts";
 import { A_GUIDES_ADDRESS } from "./models/guide-address.ts";
+import type { anointOf as anointOnThePage } from "./anoint-reading/anoint-reading.ts";
 import { pathOfBuildingCodeIn } from "./path-of-building-code-reading/path-of-building-code-reading.ts";
 
 
 type LinkReading = Pick<ItemsFound, "items" | "suspicions">;
+
+interface AnointRead {
+  readonly tradeLink: string;
+  readonly anoint: string | null;
+}
+
+interface PageRead {
+  readonly view: PageWindow;
+  readonly site: string;
+  readonly anointOf: typeof anointOnThePage;
+  readonly anointOfEachTile: WeakMap<HTMLElement, AnointRead>;
+}
 
 const TRADE_LINKS = ['a[href^="https://www.pathofexile.com/trade2/search/"]', 'a[href^="https://pathofexile2.com/trade/search/"]'].join(", ");
 
@@ -24,16 +37,20 @@ const ITS_OWN_LINK_ALONE = 1;
 
 const NOTHING_TO_BADGE: LinkReading = { items: [], suspicions: [] };
 
-export const MOBALYTICS_ITEM_READING: ItemReading = {
-  itemsIn: (view, site) => itemsIn(view, site),
-  itemPages: A_GUIDES_ADDRESS,
-  noItemSuspicion: BADGE_SUSPICIONS.noTradeLinkSeen,
+export const mobalyticsItemReading = (anointOf: typeof anointOnThePage): ItemReading => {
+  const anointOfEachTile = new WeakMap<HTMLElement, AnointRead>();
+
+  return {
+    itemsIn: (view, site) => itemsIn({ view, site, anointOf, anointOfEachTile }),
+    itemPages: A_GUIDES_ADDRESS,
+    noItemSuspicion: BADGE_SUSPICIONS.noTradeLinkSeen,
+  };
 };
 
-const itemsIn = (view: PageWindow, site: string): ItemsFound => {
-  const page = view.document;
-  const links = tradeLinksIn(page);
-  const readings = links.map((link) => readLink(link, page, view, site));
+const itemsIn = (pageRead: PageRead): ItemsFound => {
+  const { view } = pageRead;
+  const links = tradeLinksIn(view.document);
+  const readings = links.map((link) => readLink(link, pageRead));
   const onAGuide = A_GUIDES_ADDRESS.test(view.location.pathname);
 
   return {
@@ -47,8 +64,8 @@ const itemsIn = (view: PageWindow, site: string): ItemsFound => {
 const tradeLinksIn = (root: ParentNode): HTMLAnchorElement[] =>
   [...root.querySelectorAll<HTMLAnchorElement>(TRADE_LINKS)].filter((link) => link.closest(ITEM_POPUPS) === null);
 
-const readLink = (link: HTMLAnchorElement, page: Document, view: PageWindow, site: string): LinkReading => {
-  const tile = tileOf(link, view);
+const readLink = (link: HTMLAnchorElement, pageRead: PageRead): LinkReading => {
+  const tile = tileOf(link, pageRead.view);
 
   if (tile === null) {
     return { items: [], suspicions: [BADGE_SUSPICIONS.noTile] };
@@ -58,18 +75,29 @@ const readLink = (link: HTMLAnchorElement, page: Document, view: PageWindow, sit
   const search = searchOf(href);
 
   if (search === null) {
-    return packsItsQueryIntoItsPath(href) ? itemOf(tile, page, site, href) : NOTHING_TO_BADGE;
+    return packsItsQueryIntoItsPath(href) ? itemOf(tile, href, pageRead) : NOTHING_TO_BADGE;
   }
 
   if (queryIn(search) === null) {
     return { items: [], suspicions: [BADGE_SUSPICIONS.unreadableTradeLink] };
   }
 
-  return itemOf(tile, page, site, href);
+  return itemOf(tile, href, pageRead);
 };
 
-const itemOf = (tile: HTMLElement, page: Document, site: string, href: string): LinkReading => ({
-  items: [{ tile, key: href, address: () => addressOf(page, site, href), inTabOrder: true, askForItsBuild: null }],
+const itemOf = (tile: HTMLElement, tradeLink: string, pageRead: PageRead): LinkReading => ({
+  items: [
+    {
+      tile,
+      key: tradeLink,
+      address: () => addressOf(tile, tradeLink, pageRead),
+      inTabOrder: true,
+      readAheadOfAPress: async () => {
+        pageRead.anointOfEachTile.set(tile, { tradeLink, anoint: await pageRead.anointOf(tile, pageRead.view) });
+      },
+      askForItsBuild: null,
+    },
+  ],
   suspicions: [],
 });
 
@@ -81,10 +109,15 @@ const packsItsQueryIntoItsPath = (href: string): boolean => {
   }
 };
 
-const addressOf = (page: Document, site: string, tradeLink: string): string => {
-  const code = pathOfBuildingCodeIn(page);
+const addressOf = (tile: HTMLElement, tradeLink: string, { view, site, anointOfEachTile }: PageRead): string => {
+  const read = anointOfEachTile.get(tile) ?? null;
+  const anoint = read !== null && read.tradeLink === tradeLink ? read.anoint : null;
+  const code = pathOfBuildingCodeIn(view.document);
 
-  return itemFinderAddressFor(site, tradeLink) + (code === null ? NO_FRAGMENT : pathOfBuildingCodeFragmentFor(code));
+  return (
+    (anoint === null ? itemFinderAddressFor(site, tradeLink) : itemFinderAddressWithAnAnointFor(site, tradeLink, anoint)) +
+    (code === null ? NO_FRAGMENT : pathOfBuildingCodeFragmentFor(code))
+  );
 };
 
 const searchOf = (href: string): string | null => {

@@ -17,6 +17,7 @@ export const ERROR_REPORT_PAGES = {
   credits: "credits",
   articles: "articles",
   oops: "oops",
+  goodbye: "goodbye",
   other: "other",
   guide: "guide",
   character: "character",

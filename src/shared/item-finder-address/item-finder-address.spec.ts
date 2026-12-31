@@ -7,10 +7,12 @@ const fragmentPairs = new FragmentPairsStub();
 vi.mock("../fragment-pairs/fragment-pairs.ts", () => fragmentPairs.module);
 
 const {
+  THE_ANOINT_PARAMETER,
   THE_TRADE_LINK_PARAMETER,
   buildFragmentFor,
   buildFragmentOf,
   itemFinderAddressFor,
+  itemFinderAddressWithAnAnointFor,
   maxrollItemFragmentFor,
   maxrollItemJsonOf,
   pathOfBuildingCodeFragmentFor,
@@ -30,6 +32,8 @@ const A_FRAGMENT = "#a fragment the address holds";
 const THE_WRITTEN_FRAGMENT = "#a fragment fragmentOfPairs wrote";
 
 const A_GUIDES_LINK = 'https://www.pathofexile.com/trade2/search/Forbidden%20Rites?q={"query":{"name":"a & b"}}';
+
+const AN_ANOINT = "Allocates Fire & Ice #1";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -54,6 +58,20 @@ describe("itemFinderAddressFor", () => {
     expect(before).toBe(`${THE_SITE}/`);
     expect(escaped).not.toMatch(/[&?=#]/u);
     expect(decodeURIComponent(escaped)).toBe(A_GUIDES_LINK);
+  });
+});
+
+describe("THE_ANOINT_PARAMETER", () => {
+  it("is anoint, the parameter the site reads an anoint's words from", () => {
+    expect(THE_ANOINT_PARAMETER).toBe("anoint");
+  });
+});
+
+describe("itemFinderAddressWithAnAnointFor", () => {
+  it("writes the trade link under its own parameter, then the anoint's words, escaped, under theirs", () => {
+    expect(itemFinderAddressWithAnAnointFor(THE_SITE, A_GUIDES_LINK, AN_ANOINT)).toBe(
+      `${THE_SITE}/?trade=${encodeURIComponent(A_GUIDES_LINK)}&anoint=Allocates%20Fire%20%26%20Ice%20%231`
+    );
   });
 });
 

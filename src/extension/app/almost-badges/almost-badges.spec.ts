@@ -117,8 +117,11 @@ const itemOf = (tile: HTMLElement, key = A_KEY, address: () => string = addressS
   key,
   address,
   inTabOrder,
+  readAheadOfAPress: null,
   askForItsBuild: null,
 });
+
+const itemToReadAhead = (tile: HTMLElement, readAheadOfAPress: FoundItem["readAheadOfAPress"], key = A_KEY): FoundItem => ({ ...itemOf(tile, key), readAheadOfAPress });
 
 const itemToAsk = (tile: HTMLElement, askForItsBuild: FoundItem["askForItsBuild"], key = A_KEY): FoundItem => ({ ...itemOf(tile, key), askForItsBuild });
 
@@ -297,6 +300,69 @@ describe("badgeTheItems", () => {
       theNeedsHanded().noBuildGiven();
 
       expect(reports.suspectSpy).toHaveBeenCalledExactlyOnceWith({ source: BADGE_SUSPICION_SOURCE, reason: BADGE_SUSPICIONS.noCodeAnswered });
+    });
+  });
+
+  describe("what is read ahead of a press", () => {
+    const badgeIn = (tile: HTMLElement): Element => {
+      const badge = tile.querySelector(BADGES);
+
+      if (badge === null) {
+        throw new Error("The tile has no badge.");
+      }
+
+      return badge;
+    };
+
+    const readSpy = vi.fn<() => Promise<void>>();
+
+    beforeEach(() => {
+      readSpy.mockReset();
+      readSpy.mockResolvedValue();
+    });
+
+    it("is not read before the player comes to the badge", async () => {
+      const tile = tileOf();
+
+      startWith(foundOf([itemToReadAhead(tile, readSpy)]));
+      await letTheObserverReport();
+
+      expect(readSpy).not.toHaveBeenCalled();
+    });
+
+    it.each(["pointerenter", "focus"])("is read on a badge's %s, for that badge's item alone, and its address is asked for again once it is read", async (event) => {
+      const reading = Promise.withResolvers<void>();
+      const tile = tileOf();
+      const otherReadSpy = vi.fn<() => Promise<void>>();
+
+      readSpy.mockReturnValue(reading.promise);
+      startWith(foundOf([itemToReadAhead(tile, readSpy), itemToReadAhead(tileOf(), otherReadSpy, AN_OTHER_KEY)]));
+      badgeIn(tile).dispatchEvent(new Event(event));
+      addressSpy.mockReturnValue(THE_OTHER_ADDRESS);
+      await letTheObserverReport();
+
+      expect(readSpy).toHaveBeenCalledOnce();
+      expect(otherReadSpy).not.toHaveBeenCalled();
+      expect(badgeIn(tile).getAttribute("href")).toBe(THE_ADDRESS);
+
+      reading.resolve();
+      await letTheObserverReport();
+
+      expect(badgeIn(tile).getAttribute("href")).toBe(THE_OTHER_ADDRESS);
+    });
+
+    it("is read again each time the player comes, by what the latest scan gives", async () => {
+      const tile = tileOf();
+      const latestReadSpy = vi.fn<() => Promise<void>>().mockResolvedValue();
+
+      startWith(foundOf([itemToReadAhead(tile, readSpy)]));
+      badgeIn(tile).dispatchEvent(new Event("pointerenter"));
+      badgeIn(tile).dispatchEvent(new Event("pointerenter"));
+      await scanAgain(foundOf([itemToReadAhead(tile, latestReadSpy)]));
+      badgeIn(tile).dispatchEvent(new Event("pointerenter"));
+
+      expect(readSpy).toHaveBeenCalledTimes(TWICE);
+      expect(latestReadSpy).toHaveBeenCalledOnce();
     });
   });
 
@@ -588,6 +654,21 @@ describe("badgeTheItems", () => {
       runTheFrames();
 
       expect(tile.querySelectorAll(BADGES)).toHaveLength(ONCE);
+    });
+
+    it("hands the reports an error the reading ahead of a press ends in, and leaves the badge as it was", async () => {
+      const tile = tileOf();
+
+      startWith(foundOf([itemToReadAhead(tile, () => Promise.reject(AN_ERROR))]));
+
+      const badge = tile.querySelector(BADGES);
+      const address = badge?.getAttribute("href");
+
+      badge?.dispatchEvent(new Event("pointerenter"));
+      await letTheObserverReport();
+
+      expect(reports.erredSpy).toHaveBeenCalledExactlyOnceWith(AN_ERROR);
+      expect(badge?.getAttribute("href")).toBe(address);
     });
 
     it("hands the reports an error from the visits' own scan too, and still watches", async () => {

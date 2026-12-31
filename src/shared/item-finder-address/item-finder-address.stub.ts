@@ -6,6 +6,8 @@ type ItemFinderAddressModule = typeof import("./item-finder-address.ts");
 export class ItemFinderAddressStub {
   public itemFinderAddressForSpy = vi.fn<ItemFinderAddressModule["itemFinderAddressFor"]>();
 
+  public itemFinderAddressWithAnAnointForSpy = vi.fn<ItemFinderAddressModule["itemFinderAddressWithAnAnointFor"]>();
+
   public buildFragmentForSpy = vi.fn<ItemFinderAddressModule["buildFragmentFor"]>();
 
   public buildFragmentOfSpy = vi.fn<ItemFinderAddressModule["buildFragmentOf"]>();
@@ -22,6 +24,7 @@ export class ItemFinderAddressStub {
 
   public constructor() {
     this.addressIs("an address only the stub gives");
+    this.itemFinderAddressWithAnAnointForSpy.mockReturnValue("an address with an anoint only the stub gives");
     this.buildFragmentForSpy.mockReturnValue("#a fragment only the stub writes");
     this.buildFragmentOfSpy.mockReturnValue(null);
     this.pathOfBuildingCodeFragmentForSpy.mockReturnValue("#a code fragment only the stub writes");
@@ -32,6 +35,9 @@ export class ItemFinderAddressStub {
     this.module = {
       THE_TRADE_LINK_PARAMETER: "a trade parameter only the stub names",
       itemFinderAddressFor: (...args: Parameters<ItemFinderAddressModule["itemFinderAddressFor"]>) => this.itemFinderAddressForSpy(...args),
+      THE_ANOINT_PARAMETER: "an anoint parameter only the stub names",
+      itemFinderAddressWithAnAnointFor: (...args: Parameters<ItemFinderAddressModule["itemFinderAddressWithAnAnointFor"]>) =>
+        this.itemFinderAddressWithAnAnointForSpy(...args),
       buildFragmentFor: (...args: Parameters<ItemFinderAddressModule["buildFragmentFor"]>) => this.buildFragmentForSpy(...args),
       buildFragmentOf: (...args: Parameters<ItemFinderAddressModule["buildFragmentOf"]>) => this.buildFragmentOfSpy(...args),
       pathOfBuildingCodeFragmentFor: (...args: Parameters<ItemFinderAddressModule["pathOfBuildingCodeFragmentFor"]>) =>

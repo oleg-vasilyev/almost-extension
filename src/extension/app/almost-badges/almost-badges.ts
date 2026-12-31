@@ -25,11 +25,7 @@ interface BuiltBadge {
   readonly text: HTMLElement;
 }
 
-interface ItemOfABadge {
-  readonly key: string;
-  readonly address: () => string;
-  readonly askForItsBuild: FoundItem["askForItsBuild"];
-}
+type ItemOfABadge = Pick<FoundItem, "key" | "address" | "readAheadOfAPress" | "askForItsBuild">;
 
 type ItemOfEachBadge = WeakMap<Element, ItemOfABadge>;
 
@@ -87,6 +83,8 @@ const BADGE_STYLE_ID = "almost-guide-badge-style";
 const WATCHED_ATTRIBUTES = ["href", "value"];
 
 const EVENTS_BEFORE_IT_OPENS = ["pointerdown", "focus"] as const;
+
+const EVENTS_AHEAD_OF_A_PRESS = ["pointerenter", "focus"] as const;
 
 const POSITION_THAT_IGNORES_OFFSETS = "static";
 
@@ -146,7 +144,7 @@ const scan = (scanning: Scanning): void => {
   keepEveryAddressCurrent(scanning, found.items);
 };
 
-const itemOfABadgeOf = ({ key, address, askForItsBuild }: FoundItem): ItemOfABadge => ({ key, address, askForItsBuild });
+const itemOfABadgeOf = ({ key, address, readAheadOfAPress, askForItsBuild }: FoundItem): ItemOfABadge => ({ key, address, readAheadOfAPress, askForItsBuild });
 
 const isTheItemOf = (badge: Element, badged: ItemOfABadge, item: FoundItem): boolean =>
   item.tile === badge.parentElement && item.key === badged.key;
@@ -168,6 +166,15 @@ const keepTheAddressCurrent = (badge: Element, itemOfEachBadge: ItemOfEachBadge)
 
   if (address !== null && badge.getAttribute("href") !== address) {
     badge.setAttribute("href", address);
+  }
+};
+
+const readAheadOfAPressOn = async (badge: Element, itemOfEachBadge: ItemOfEachBadge): Promise<void> => {
+  const read = itemOfEachBadge.get(badge)?.readAheadOfAPress ?? null;
+
+  if (read !== null) {
+    await read();
+    keepTheAddressCurrent(badge, itemOfEachBadge);
   }
 };
 
@@ -235,6 +242,14 @@ const buildBadge = (page: Document, needs: BadgeNeeds, item: FoundItem, itemOfEa
   for (const event of EVENTS_BEFORE_IT_OPENS) {
     badge.addEventListener(event, () => {
       keepTheAddressCurrent(badge, itemOfEachBadge);
+    });
+  }
+
+  for (const event of EVENTS_AHEAD_OF_A_PRESS) {
+    badge.addEventListener(event, () => {
+      readAheadOfAPressOn(badge, itemOfEachBadge).catch((error: unknown) => {
+        needs.reports.erred(error);
+      });
     });
   }
 

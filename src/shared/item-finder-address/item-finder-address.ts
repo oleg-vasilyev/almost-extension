@@ -3,6 +3,8 @@ import { fragmentOfPairs, pairsOfFragment } from "../fragment-pairs/fragment-pai
 
 export const THE_TRADE_LINK_PARAMETER: string = "trade";
 
+export const THE_ANOINT_PARAMETER: string = "anoint";
+
 export interface BuildFragment {
   readonly slot: string;
   readonly set: string;
@@ -11,6 +13,9 @@ export interface BuildFragment {
 
 export const itemFinderAddressFor = (site: string, tradeLink: string): string =>
   `${site}/?${THE_TRADE_LINK_PARAMETER}=${encodeURIComponent(tradeLink)}`;
+
+export const itemFinderAddressWithAnAnointFor = (site: string, tradeLink: string, anoint: string): string =>
+  `${itemFinderAddressFor(site, tradeLink)}&${THE_ANOINT_PARAMETER}=${encodeURIComponent(anoint)}`;
 
 export const buildFragmentFor = (fragment: BuildFragment): string => fragmentOfPairs(KEYS_IN_ORDER.map((key) => [key, fragment[key]] as const));
 
